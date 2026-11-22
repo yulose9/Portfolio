@@ -21,6 +21,9 @@ import RowMenu from "./menu/RowMenu";
 import { playSound } from "./ui/sound";
 import { useTravellingHighlight } from "./useTravellingHighlight";
 import CursorPreview from "./CursorPreview";
+import { glideTo } from "../providers/SmoothScroll";
+import { hasExpired } from "../lib/certificates";
+import { useToday } from "../lib/use-today";
 import type { Entry, Post, Tab } from "../site-content";
 
 /**
@@ -39,6 +42,12 @@ import type { Entry, Post, Tab } from "../site-content";
 export default function TabbedIndex({ tabs }: { tabs: Tab[] }) {
   const [activeId, setActiveId] = useState(tabs[0]?.id);
   const active = tabs.find((tab) => tab.id === activeId) ?? tabs[0];
+  // Filtered at build; a certificate that has lapsed since then drops out here.
+  const today = useToday();
+  const activeItems =
+    active.id === "certificates" && today !== null
+      ? active.items?.filter((item) => !hasExpired(item.expires, today))
+      : active.items;
 
   // /#writing opens on that tab: how an article's "← Writing" gets back here.
   useEffect(() => {
@@ -210,6 +219,11 @@ export default function TabbedIndex({ tabs }: { tabs: Tab[] }) {
                         ? "auto"
                         : "smooth",
                     });
+                    // Then the page: this section gets the screen.
+                    // detail is 0 for a keyboard press, which has no pointer.
+                    stillPointer = event.detail > 0 ? { x: event.clientX, y: event.clientY } : null;
+                    const nav = event.currentTarget.closest("nav");
+                    if (nav) focusTabs(nav);
                   }}
                   aria-current={isActive ? "true" : undefined}
                   aria-controls="tab-panel"
@@ -291,8 +305,8 @@ export default function TabbedIndex({ tabs }: { tabs: Tab[] }) {
           aria-label={active.label}
           className="panel-floor rhythm-12 flex min-h-[23rem] w-full flex-col gap-12"
         >
-        {active.items?.length ? (
-          <EntryList items={active.items} kind={active.id} />
+        {activeItems?.length ? (
+          <EntryList items={activeItems} kind={active.id} />
         ) : null}
         {active.items && !active.items.length && active.empty ? (
           <p className="panel-chunk m-0 text-base leading-6 text-zinc-400">
@@ -328,6 +342,11 @@ export default function TabbedIndex({ tabs }: { tabs: Tab[] }) {
         {active.id === "projects" ? (
           <div className="panel-chunk">
             <Link href="/projects" className="writing-button">All projects</Link>
+          </div>
+        ) : null}
+        {active.id === "certificates" ? (
+          <div className="panel-chunk">
+            <Link href="/certificates" className="writing-button">All certificates</Link>
           </div>
         ) : null}
         {active.links?.filter((l) => active.id !== "projects" || l.href !== "/projects").length ? (
@@ -402,6 +421,40 @@ function TabArchive({ tabs, activeId }: { tabs: Tab[]; activeId: string | undefi
   );
 }
 
+
+/** How far below the top of the screen a chosen tab's bar comes to rest. */
+const TAB_FOCUS_GAP = 20;
+
+/**
+ * Bring the tabs to the top of the screen, so the chosen section has the view
+ * to itself. A short section can't scroll that far on its own, so the page is
+ * first given just enough height (a floor on <main>, which stays the same
+ * whichever tab is open, so nothing jumps as panels change height). Set on the
+ * first click rather than up front: an unclicked page keeps its natural height.
+ */
+function focusTabs(nav: HTMLElement) {
+  const top = Math.max(0, nav.getBoundingClientRect().top + window.scrollY - TAB_FOCUS_GAP);
+  const main = nav.closest("main");
+  if (main) {
+    const mainTop = main.getBoundingClientRect().top + window.scrollY;
+    main.style.minHeight = `calc(100dvh + ${Math.ceil(top - mainTop)}px)`;
+  }
+  glideTo(top);
+}
+
+/*
+ * Where the pointer clicked a tab. The page then glides under a still pointer,
+ * which the browser reports as entering whatever row arrives beneath it, and
+ * that would pop up a badge nobody asked for. Rows ignore the pointer until it
+ * has really moved away from this spot.
+ */
+let stillPointer: { x: number; y: number } | null = null;
+const pointerStayed = (event: React.PointerEvent) => {
+  if (!stillPointer) return false;
+  if (Math.abs(event.clientX - stillPointer.x) <= 1 && Math.abs(event.clientY - stillPointer.y) <= 1) return true;
+  stillPointer = null;
+  return false;
+};
 
 /** Blank line between paragraphs when the bio is copied as one block. */
 const PARAGRAPH_BREAK = "\n\n";
@@ -704,6 +757,13 @@ function EntryList({ items, kind }: { items: Entry[]; kind: string }) {
               className={`panel-chunk relative ${wide ? "w-full" : "w-fit"}`}
               style={{ "--i": index } as React.CSSProperties}
               onPointerEnter={(event) => {
+                if (pointerStayed(event)) return;
+                pointRow(index, event);
+                if (event.pointerType === "mouse") setPointing(index);
+              }}
+              // The first real move after a tab's glide wakes the row it is on.
+              onPointerMove={(event) => {
+                if (!stillPointer || pointerStayed(event)) return;
                 pointRow(index, event);
                 if (event.pointerType === "mouse") setPointing(index);
               }}

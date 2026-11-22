@@ -3,7 +3,33 @@
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 
-type LenisLike = { destroy: () => void; raf: (time: number) => void; stop: () => void; start: () => void };
+type LenisLike = {
+  destroy: () => void;
+  raf: (time: number) => void;
+  stop: () => void;
+  start: () => void;
+  resize: () => void;
+  scrollTo: (target: number, options: { duration: number; easing: (t: number) => number; force: boolean }) => void;
+};
+
+/** The running instance, if any, for glideTo. */
+let running: LenisLike | undefined;
+
+/**
+ * Glide the page to a scroll position. Goes through Lenis when it is running,
+ * because a native scroll would leave its target behind and the next wheel
+ * would jump back. Instant under reduced motion. Call after any layout change
+ * that affects how far the page can scroll.
+ */
+export function glideTo(top: number) {
+  if (running) {
+    running.resize();
+    running.scrollTo(top, { duration: 0.7, easing: (t) => 1 - Math.pow(1 - t, 4), force: true });
+    return;
+  }
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  window.scrollTo({ top, left: 0, behavior: reduced ? "auto" : "smooth" });
+}
 
 /**
  * Subtle smooth scrolling on desktop pointers only.
@@ -108,6 +134,7 @@ export default function SmoothScroll() {
       lenis?.destroy();
       lenis = undefined;
       instance.current = undefined;
+      running = undefined;
 
       if (!media.matches || navigator.maxTouchPoints > 0) return;
 
@@ -123,6 +150,7 @@ export default function SmoothScroll() {
         syncTouch: false,
       });
       instance.current = lenis;
+      running = lenis;
 
       const tick = (time: number) => {
         lenis?.raf(time);
@@ -142,6 +170,7 @@ export default function SmoothScroll() {
       media.removeEventListener("change", sync);
       cancelAnimationFrame(frame);
       lenis?.destroy();
+      running = undefined;
     };
   }, []);
 

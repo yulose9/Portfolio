@@ -1,0 +1,743 @@
+/*
+ * /certificates: a desk of folders, one per issuer.
+ *
+ * Each folder is a back panel with a tab, a sheet peeking out, the
+ * certificates, and a front flap hinged at its bottom edge. Opening tips the
+ * flap toward the reader and the certificates rise out from behind it. Only
+ * transform, rotate, scale and opacity animate.
+ *
+ * The page itself is all site tokens. Folder colours are the issuers' own
+ * (categorical identity), each with its dark-theme pair.
+ */
+
+/* The site footer moves into the page, so the whole thing is one view. */
+html:has(.cf-page) .site-compliance-footer {
+  display: none;
+}
+html:has(.cf-page) .cf-legal .site-compliance-footer {
+  display: flex;
+}
+
+.page-shell.cf-page {
+  display: flex;
+  flex-direction: column;
+  max-width: calc(1120px + 6rem);
+  min-height: 100dvh;
+  margin-inline: auto;
+  padding-top: 1.25rem;
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+}
+.cf-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.cf-header {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 1.5rem;
+}
+.cf-legal .site-compliance-footer {
+  justify-content: center;
+  column-gap: 0.75rem;
+  margin: 0;
+  padding: 0.75rem 0 0;
+}
+.cf-empty {
+  flex: 1;
+  align-content: center;
+}
+.cf-title {
+  margin: 0;
+  color: var(--fg);
+  font-size: clamp(1.875rem, 4.5vh, 2.5rem);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+.cf-dek {
+  max-width: 60ch;
+  margin: 0;
+  color: var(--fg-2);
+  font-size: 1.0625rem;
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+/* ── The desk ─────────────────────────────────────────────────────────── */
+
+/*
+ * Folder size comes from whichever runs out first, width or height, for the
+ * number of rows this many issuers needs at this breakpoint (--r2, --r3, --r5
+ * from the component). It stops shrinking at a readable floor; past that the
+ * page scrolls rather than crushing the labels.
+ */
+.cf-stage {
+  --cols: 2;
+  --rows: var(--r2, 3);
+  --tab: 0.75rem;
+  --gap-x: 1rem;
+  --gap-y: 1.25rem;
+  --room: calc(100dvh - 15.5rem);
+  --by-height: calc((var(--room) - var(--rows) * var(--tab) - (var(--rows) - 1) * var(--gap-y)) / (var(--rows) * 0.74));
+  --by-width: calc((100vw - 3rem - (var(--cols) - 1) * var(--gap-x)) / var(--cols));
+  --w: max(7.5rem, min(11.5rem, var(--by-width), var(--by-height)));
+  --h: calc(var(--w) * 0.74);
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: center;
+  justify-content: center;
+  gap: var(--gap-y) var(--gap-x);
+  width: 100%;
+  max-width: calc(var(--cols) * var(--w) + (var(--cols) - 1) * var(--gap-x));
+  margin: 0 auto;
+  padding: 1rem 0;
+  list-style: none;
+}
+@media (min-width: 640px) {
+  .cf-stage {
+    --cols: 3;
+    --rows: var(--r3, 2);
+    --gap-x: 2rem;
+    --gap-y: 2.5rem;
+    --room: calc(100dvh - 15rem);
+  }
+}
+@media (min-width: 1120px) {
+  .cf-stage {
+    --cols: 5;
+    --rows: var(--r5, 1);
+    --gap-x: 1.5rem;
+    --gap-y: 3rem;
+    --room: calc(100dvh - 20rem);
+    --by-width: calc((min(100vw - 6rem, 1120px) - (var(--cols) - 1) * var(--gap-x)) / var(--cols));
+    --w: max(7.5rem, min(13.5rem, var(--by-width), var(--by-height)));
+    max-width: none;
+    /* Centred, a little below the middle: the air above is where certificates rise. */
+    padding-top: clamp(3rem, 14vh, 8rem);
+    padding-bottom: 1rem;
+  }
+}
+
+/* A short phone: the sentence gives way so the folders still fit one screen. */
+@media (max-width: 639px) and (max-height: 620px) {
+  .cf-dek {
+    display: none;
+  }
+  .cf-header {
+    margin-top: 0.75rem;
+  }
+  .cf-stage {
+    --room: calc(100dvh - 11.5rem);
+    --gap-y: 0.75rem;
+    padding: 0.5rem 0;
+  }
+}
+
+/* Issuer themes: --back, --front, and the ink on the front. */
+.cf {
+  --back: #52525b;
+  --front: #71717a;
+  --ink: #ffffff;
+  --tilt: 0deg;
+  --drop: 0px;
+  position: relative;
+  width: var(--w);
+  height: calc(var(--h) + var(--tab));
+}
+/* AWS's own orange with its "squid ink" navy, the one pairing it reads in. */
+.cf[data-folder="aws"] {
+  --back: #e08700;
+  --front: #ff9900;
+  --ink: #232f3e;
+}
+/* GitHub's dark theme (Primer): canvas, inset, and its border as the edge. */
+.cf[data-folder="github"] {
+  --back: #161b22;
+  --front: #0d1117;
+  --ink: #f0f6fc;
+  --edge: #30363d;
+}
+.cf[data-folder="terraform"] {
+  --back: #4f2a86;
+  --front: #7b42bc;
+}
+.cf[data-folder="google"] {
+  --back: #dadce0;
+  --front: #f8f9fa;
+  --ink: #202124;
+}
+.cf[data-folder="azure"] {
+  --back: #004578;
+  --front: #0072c6;
+}
+:root[data-theme="dark"] .cf[data-folder="terraform"] {
+  --back: #5f35a0;
+  --front: #8250c4;
+}
+:root[data-theme="dark"] .cf[data-folder="google"] {
+  --back: #9aa0a6;
+  --front: #e8eaed;
+}
+:root[data-theme="dark"] .cf[data-folder="azure"] {
+  --back: #005a9e;
+  --front: #0072c6;
+}
+
+/* Placed by hand, not on a grid: each one sits a little differently. */
+.cf:nth-child(5n + 1) {
+  --tilt: -2.5deg;
+  --drop: 10px;
+}
+.cf:nth-child(5n + 2) {
+  --tilt: 1.75deg;
+  --drop: -6px;
+}
+.cf:nth-child(5n + 3) {
+  --tilt: -1deg;
+  --drop: 16px;
+}
+.cf:nth-child(5n + 4) {
+  --tilt: 2.5deg;
+  --drop: 0px;
+}
+.cf:nth-child(5n) {
+  --tilt: -1.75deg;
+  --drop: 12px;
+}
+.cf[data-open] {
+  z-index: 10;
+}
+
+.cf-tilt {
+  position: absolute;
+  inset: 0;
+  rotate: var(--tilt);
+  translate: 0 var(--drop);
+  transition:
+    rotate 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    translate 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.cf[data-open] .cf-tilt {
+  rotate: 0deg;
+  translate: 0 calc(var(--drop) + 6px);
+}
+
+.cf-back {
+  position: absolute;
+  inset: var(--tab) 0 0;
+  z-index: 0;
+  border-radius: 14px;
+  background: var(--back);
+  outline: 1px solid var(--edge, transparent);
+  outline-offset: -1px;
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.12),
+    0 14px 28px -14px rgb(0 0 0 / 0.4);
+}
+.cf-back::before {
+  content: "";
+  position: absolute;
+  top: calc(var(--tab) * -1);
+  left: 0;
+  width: 44%;
+  height: calc(var(--tab) + 14px);
+  border-radius: 10px 10px 0 0;
+  background: inherit;
+}
+
+/* Leaves peeking out: a fuller folder shows more of them. */
+.cf-leaf {
+  position: absolute;
+  top: calc(var(--tab) + 7px - var(--s) * 4px);
+  right: calc(8% + var(--s) * 3%);
+  left: calc(8% + var(--s) * 3%);
+  z-index: calc(1 - var(--s));
+  height: 45%;
+  border-radius: 6px;
+  background: color-mix(in srgb, #ffffff calc(100% - var(--s) * 9%), #9ca3af);
+  box-shadow: 0 -1px 0 rgb(0 0 0 / 0.08);
+  transition: translate 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.cf[data-open] .cf-leaf {
+  translate: 0 calc(-5px - var(--s) * 2px);
+}
+
+.cf-front {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 76%;
+  padding: 0.75rem;
+  border-radius: 14px;
+  background-color: var(--front);
+  background-image: linear-gradient(180deg, rgb(255 255 255 / 0.1), rgb(255 255 255 / 0) 55%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.18),
+    inset 0 0 0 1px var(--edge, transparent),
+    0 -6px 16px -6px rgb(0 0 0 / 0.28);
+  color: var(--ink);
+  pointer-events: none;
+  transform: perspective(620px) rotateX(-7deg);
+  transform-origin: 50% 100%;
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.cf[data-open] .cf-front {
+  transform: perspective(620px) rotateX(-30deg);
+  transition-duration: 420ms;
+}
+/* Google's folder is white, finished with its four colours along the flap. */
+.cf[data-folder="google"] .cf-front::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 14px;
+  left: 14px;
+  height: 3px;
+  border-radius: 0 0 3px 3px;
+  background: linear-gradient(90deg, #4285f4 0 25%, #ea4335 25% 50%, #fbbc05 50% 75%, #34a853 75%);
+}
+
+.cf-sticker {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 9px;
+  background: #ffffff;
+  box-shadow:
+    0 0 0 1px rgb(0 0 0 / 0.06),
+    0 2px 5px rgb(0 0 0 / 0.2);
+}
+.cf-sticker svg {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+.cf-mark-img {
+  width: 1.625rem;
+  height: 1.625rem;
+  object-fit: contain;
+}
+.cf-label {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.cf-name {
+  overflow: hidden;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cf-count {
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+
+.cf-trigger {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.cf-trigger:active ~ .cf-front {
+  transform: perspective(620px) rotateX(-7deg) scale(0.98);
+}
+.cf-trigger:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+
+/* ── The certificates ─────────────────────────────────────────────────── */
+
+.cf-papers {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+/* The fan is a pointer's peek; touch goes straight to the full list. */
+@media (hover: none) {
+  .cf-papers {
+    display: none;
+  }
+}
+.cf[data-open] .cf-papers {
+  z-index: 5;
+}
+.cf-paper {
+  position: absolute;
+  bottom: calc(var(--h) - 0.5rem);
+  left: 50%;
+  width: 9.25rem;
+  opacity: 0;
+  transform: translate(-50%, 3.5rem) rotate(0deg) scale(0.8);
+  transform-origin: 50% 100%;
+  transition:
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 120ms ease;
+}
+.cf[data-open] .cf-paper {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translate(calc(-50% + var(--x) + var(--nudge, 0px)), var(--y)) rotate(var(--r)) scale(1);
+  transition:
+    transform 400ms cubic-bezier(0.22, 1, 0.36, 1) calc(var(--n) * 40ms),
+    opacity 160ms ease calc(var(--n) * 40ms);
+}
+.cf-paper:hover,
+.cf-paper:focus-within {
+  z-index: 2;
+}
+
+.cf-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.75rem;
+  border-radius: 12px;
+  background-color: var(--surface-fill);
+  background-image: var(--surface-bg);
+  box-shadow:
+    var(--surface-ring),
+    0 2px 4px rgb(0 0 0 / 0.08),
+    0 16px 32px -12px rgb(0 0 0 / 0.32);
+  color: inherit;
+  text-decoration: none;
+  transition: scale 150ms cubic-bezier(0.22, 1, 0.36, 1);
+  -webkit-tap-highlight-color: transparent;
+}
+a.cf-card:active {
+  scale: 0.98;
+}
+a.cf-card:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.cf-card-art {
+  display: grid;
+  place-items: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  margin-bottom: 0.25rem;
+}
+.cf-card-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.cf-card-art svg {
+  width: 2.25rem;
+  height: 2.25rem;
+}
+/* The AWS and similar marks need a light ground in the dark theme. */
+.cf-card-art:has(.cf-mark-img),
+.cf-card-art:has(> svg) {
+  border-radius: 12px;
+  background: #ffffff;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.06);
+}
+.cf-card-art .cf-mark-img {
+  width: 2.5rem;
+  height: 2.5rem;
+}
+.cf-card-title {
+  color: var(--fg);
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+.cf-card-meta {
+  color: var(--fg-3);
+  font-size: 0.75rem;
+  line-height: 1.45;
+}
+.cf-card-more {
+  align-items: flex-start;
+  width: 100%;
+  min-height: 8.5rem;
+  border: 0;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.cf-more-count {
+  display: grid;
+  place-items: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  margin-bottom: 0.25rem;
+  color: var(--fg);
+  font-size: 1.25rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.cf-renewed {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  color: var(--fg-2);
+  font-weight: 500;
+}
+.cf-card-out {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+  color: var(--fg-3);
+  transition: color 150ms ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  a.cf-card:hover .cf-card-out {
+    color: var(--fg);
+  }
+}
+
+/* ── A folder's full list ─────────────────────────────────────────────── */
+
+.kit-sheet.cf-sheet-panel {
+  gap: 0;
+  width: min(28rem, 100vw);
+  max-width: none;
+  padding: 0;
+  background: var(--paper);
+  color: var(--fg);
+}
+.kit-sheet.cf-sheet-panel[data-side="bottom"] {
+  width: 100%;
+  max-height: 85dvh;
+  border-radius: 20px 20px 0 0;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.cf-sheet-head {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 1.25rem 3.5rem 1rem 1.25rem;
+}
+.cf-sheet-title {
+  margin: 0;
+  color: var(--fg);
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.cf-sheet-count {
+  margin: 0;
+  color: var(--fg-3);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+.cf-search {
+  position: relative;
+  margin: 0 1.25rem 0.75rem;
+  color: var(--fg-3);
+}
+.cf-search svg {
+  position: absolute;
+  top: 50%;
+  left: 0.75rem;
+  translate: 0 -50%;
+  pointer-events: none;
+}
+.cf-search input {
+  width: 100%;
+  height: 2.5rem;
+  padding: 0 0.75rem 0 2.25rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--paper);
+  color: var(--fg);
+  /* 16px: iOS zooms the page into anything smaller. */
+  font: inherit;
+  font-size: 1rem;
+}
+@media (min-width: 640px) {
+  .cf-search input {
+    font-size: 0.875rem;
+  }
+}
+.cf-search input::placeholder {
+  color: var(--fg-3);
+}
+.cf-search input:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+.cf-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 0.5rem 1rem;
+  outline: none;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+.cf-list ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cf-list li {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 68px;
+}
+.cf-group {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+  padding: 0.75rem 0.75rem 0.375rem;
+  background: var(--paper);
+  color: var(--fg-3);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.cf-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem 2.25rem 0.5rem 0.75rem;
+  border-radius: 12px;
+  color: inherit;
+  text-decoration: none;
+  transition: background-color 120ms ease;
+  -webkit-tap-highlight-color: transparent;
+}
+a.cf-row:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+.cf-row-art {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+}
+.cf-row-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.cf-row-art:has(> svg),
+.cf-row-art:has(.cf-mark-img) {
+  border-radius: 10px;
+  background: #ffffff;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.08);
+}
+.cf-row-art .cf-mark-img {
+  width: 1.875rem;
+  height: 1.875rem;
+}
+.cf-row-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  min-width: 0;
+}
+.cf-row-title {
+  color: var(--fg);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.35;
+  text-wrap: pretty;
+}
+.cf-row-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.625rem;
+  color: var(--fg-3);
+  font-size: 0.75rem;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+.cf-row-out {
+  position: absolute;
+  top: 50%;
+  right: 0.75rem;
+  translate: 0 -50%;
+  color: var(--fg-3);
+}
+.cf-none {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 1rem 0.75rem;
+  color: var(--fg-2);
+  font-size: 0.875rem;
+}
+.cf-none p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+@media (hover: hover) and (pointer: fine) {
+  a.cf-row:hover {
+    background: var(--wash);
+  }
+  a.cf-row:hover .cf-row-out {
+    color: var(--fg);
+  }
+}
+
+@media (forced-colors: active) {
+  .cf-back,
+  .cf-front,
+  .cf-card {
+    border: 1px solid CanvasText;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cf-tilt,
+  .cf[data-open] .cf-tilt {
+    rotate: 0deg;
+    translate: 0 0;
+    transition: none;
+  }
+  .cf-leaf,
+  .cf[data-open] .cf-leaf {
+    translate: 0 0;
+    transition: none;
+  }
+  .cf-front,
+  .cf[data-open] .cf-front {
+    transform: perspective(620px) rotateX(-7deg);
+    transition: none;
+  }
+  .cf-paper,
+  .cf[data-open] .cf-paper {
+    transition: opacity 160ms ease;
+  }
+  .cf-paper {
+    transform: translate(calc(-50% + var(--x)), var(--y)) rotate(var(--r));
+  }
+  a.cf-card {
+    transition: none;
+  }
+  a.cf-card:active {
+    scale: 1;
+  }
+}

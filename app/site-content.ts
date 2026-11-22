@@ -1,3 +1,4 @@
+import { hasExpired } from "./lib/certificates";
 import published from "../content/website.json";
 /**
  * All page copy lives here so the layout components stay presentational.
@@ -41,6 +42,10 @@ export type Entry = {
   mark?: { light: string; dark: string };
   /** One or two plain sentences under the role (Work). */
   description?: string;
+  /** Certificates: renewals, expiry and level. See lib/certificates. */
+  recertified?: string[];
+  expires?: string;
+  level?: string;
   /** The site's own icon (favicon), shown beside a project's name. */
   favicon?: string;
   /**
@@ -85,4 +90,11 @@ export type Tab = {
 export const PROFILE = published.profile;
 export type Tool = { label: string; src: string; href?: string; hidden?: boolean };
 export const TOOLS: Tool[] = published.tools.filter(tool => !(tool as Tool).hidden);
-export const TABS: Tab[] = (published.tabs as (Tab & { hidden?: boolean })[]).filter(tab => !tab.hidden);
+export const TABS: Tab[] = (published.tabs as (Tab & { hidden?: boolean })[])
+  .filter((tab) => !tab.hidden)
+  // A lapsed certificate isn't listed anywhere: home, /certificates, llms.txt, SEO.
+  .map((tab) =>
+    tab.id === "certificates" && tab.items
+      ? { ...tab, items: tab.items.filter((item) => !hasExpired(item.expires, Date.now())) }
+      : tab
+  );

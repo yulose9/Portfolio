@@ -74,7 +74,7 @@ export function validateWebsite(value: unknown): WebsiteContent {
       ...(Array.isArray(tab.items)
         ? {
             items: tab.items
-              .slice(0, 100)
+              .slice(0, 500)
               .map((item) => ({
                 title: text(item.title),
                 company: text(item.company),
@@ -84,6 +84,12 @@ export function validateWebsite(value: unknown): WebsiteContent {
                 websiteUrl(item.mark.light, true) &&
                 websiteUrl(item.mark.dark, true)
                   ? { mark: { light: websiteUrl(item.mark.light, true), dark: websiteUrl(item.mark.dark, true) } }
+                  : {}),
+                // Certificates: see app/lib/certificates.
+                ...(item.expires ? { expires: text(item.expires, 10) } : {}),
+                ...(item.level ? { level: text(item.level, 40) } : {}),
+                ...(Array.isArray(item.recertified) && item.recertified.length
+                  ? { recertified: item.recertified.slice(0, 12).map((date) => text(date, 10)) }
                   : {}),
                 // One or two sentences under the role (Work rows).
                 ...(item.description ? { description: text(item.description, 400) } : {}),
