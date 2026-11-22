@@ -29,7 +29,25 @@ export type CertificateEntry = {
   level?: string;
 };
 
+/** One step of the certification path (content/certificate-roadmap.json). */
+export type RoadmapEntry = {
+  folder: string;
+  title: string;
+  role: string;
+  level: string;
+};
+
+/** How a certificate on the path that isn't held yet is labelled, everywhere. */
+export const NOT_EARNED = "Not yet earned";
+
+/** What a folder is working toward; progress is its earned count over its total. */
+export const FOLDER_GOALS: Record<string, { title: string; note: string }> = {
+  aws: { title: "AWS Golden Jacket", note: "Every active AWS certification, held at once" },
+};
+
 export type FolderCertificate = {
+  /** Earned comes only from the real credentials list, never from the path. */
+  status: "earned" | "planned";
   title: string;
   issuer: string;
   /** When it was first earned. */
@@ -45,7 +63,7 @@ export type FolderCertificate = {
 };
 
 export type CertificateFolder = {
-  /** aws, github, terraform, google, azure, or other-…: picks the theme and logo. */
+  /** A key of FOLDERS, or other-…: picks the theme and logo. */
   id: string;
   name: string;
   /** Newest first. */
@@ -72,28 +90,45 @@ export function hasExpired(expires: string | null | undefined, now: number) {
 const yearOf = (date: string) => date.match(/\d{4}/)?.[0] ?? date;
 
 /** Which folder a certificate belongs in, from what it is rather than who hosts it. */
-const FOLDERS: { id: string; name: string; match: RegExp }[] = [
+const FOLDERS: { id: string; name: string; match?: RegExp }[] = [
   { id: "aws", name: "AWS", match: /\baws\b|amazon/i },
   { id: "github", name: "GitHub", match: /github/i },
-  { id: "terraform", name: "Terraform", match: /terraform|hashicorp/i },
+  { id: "hashicorp", name: "HashiCorp", match: /terraform|hashicorp/i },
   { id: "google", name: "Google", match: /google/i },
   { id: "azure", name: "Azure", match: /azure/i },
+  { id: "gitlab", name: "GitLab", match: /gitlab/i },
+  { id: "linux", name: "Linux" },
+  { id: "network", name: "Network" },
+  { id: "jenkins", name: "Jenkins" },
+  { id: "monitoring", name: "Monitoring" },
+  { id: "programming", name: "Programming" },
+  { id: "civil", name: "Civil Service" },
 ];
 
 const slug = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
-/** Files live certificates by issuer, newest first in each folder. */
-export function fileCertificates(items: CertificateEntry[], now: number): CertificateFolder[] {
+const plain = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+
+/**
+ * Files live certificates by issuer, then lays the rest of the path in beside
+ * them as "planned". Earned first in each folder, newest first among those.
+ */
+export function fileCertificates(
+  items: CertificateEntry[],
+  now: number,
+  roadmap: RoadmapEntry[] = []
+): CertificateFolder[] {
   const folders = new Map<string, CertificateFolder>();
   for (const item of items) {
     if (hasExpired(item.expires, now)) continue;
-    const known = FOLDERS.find((folder) => folder.match.test(`${item.title} ${item.company ?? ""}`));
+    const known = FOLDERS.find((folder) => folder.match?.test(`${item.title} ${item.company ?? ""}`));
     const name = known?.name ?? (item.company || "Other");
     const id = known?.id ?? `other-${slug(name)}`;
     const folder = folders.get(id) ?? { id, name, certificates: [] };
     const renewals = (item.recertified ?? []).map(yearOf).sort();
     const renewed = renewals[renewals.length - 1] ?? null;
     folder.certificates.push({
+      status: "earned",
       title: item.title,
       issuer: item.company ?? "",
       year: yearOf(item.year),
@@ -106,10 +141,46 @@ export function fileCertificates(items: CertificateEntry[], now: number): Certif
     });
     folders.set(id, folder);
   }
-  for (const folder of folders.values()) {
-    folder.certificates.sort((a, b) => b.latest.localeCompare(a.latest) || a.title.localeCompare(b.title));
+  for (const step of roadmap) {
+    const home = FOLDERS.find((folder) => folder.id === step.folder);
+    if (!home) continue;
+    // "Azure Fundamentals" is the path's "Microsoft Certified: Azure Fundamentals (AZ-900)".
+    const held = items.find((item) => plain(step.title).includes(plain(item.title)));
+    if (held) {
+      // A lapsed one stays hidden: listing it as "not yet earned" would be untrue.
+      const entry = folders.get(step.folder)?.certificates.find((c) => c.title === held.title);
+      if (entry && !entry.level) entry.level = step.level;
+      continue;
+    }
+    const folder = folders.get(home.id) ?? { id: home.id, name: home.name, certificates: [] };
+    folder.certificates.push({
+      status: "planned",
+      title: step.title,
+      issuer: "",
+      year: "",
+      latest: "",
+      renewed: null,
+      level: step.level,
+      expires: null,
+      href: null,
+      image: null,
+    });
+    folders.set(home.id, folder);
   }
-  return [...folders.values()];
+  for (const folder of folders.values()) {
+    folder.certificates.sort(
+      (a, b) =>
+        Number(b.status === "earned") - Number(a.status === "earned") ||
+        b.latest.localeCompare(a.latest) ||
+        levelRank(a.level ?? "") - levelRank(b.level ?? "") ||
+        a.title.localeCompare(b.title)
+    );
+  }
+  const place = (id: string) => {
+    const i = FOLDERS.findIndex((folder) => folder.id === id);
+    return i === -1 ? FOLDERS.length : i;
+  };
+  return [...folders.values()].sort((a, b) => place(a.id) - place(b.id));
 }
 
 /** The order AWS and most vendors rank their levels; others follow by name. */

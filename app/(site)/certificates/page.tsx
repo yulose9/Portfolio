@@ -4,16 +4,17 @@ import Link from "next/link";
 import AnalyticsPrivacy from "../../components/AnalyticsPrivacy";
 import CertificateFolders from "../../components/certificates/CertificateFolders";
 import { ThemeToggle } from "../../components/ui/theme";
-import { fileCertificates, type CertificateEntry } from "../../lib/certificates";
+import { fileCertificates, type CertificateEntry, type RoadmapEntry } from "../../lib/certificates";
 import { SITE_SOCIAL_CARDS, pageSocialMetadata } from "../../lib/site-social";
 import { TABS } from "../../site-content";
+import roadmap from "../../../content/certificate-roadmap.json";
 import "../../certificates.css";
 
 /*
  * /certificates: every live credential, filed in a folder for whoever issued
- * it, on one screen. The list is the home page's Certificates tab
- * (content/website.json); the rules for expiry, renewal and filing are in
- * lib/certificates.
+ * it, with the rest of the certification path grayed out beside them. Earned
+ * ones are the home page's Certificates tab (content/website.json), the path
+ * is content/certificate-roadmap.json, and the rules are in lib/certificates.
  */
 
 const card = SITE_SOCIAL_CARDS.certificates;
@@ -30,8 +31,9 @@ export const metadata: Metadata = {
 
 export default function Certificates() {
   const items = (TABS.find((tab) => tab.id === "certificates")?.items ?? []) as CertificateEntry[];
-  const folders = fileCertificates(items, BUILT_AT);
-  const total = folders.reduce((sum, folder) => sum + folder.certificates.length, 0);
+  const folders = fileCertificates(items, BUILT_AT, roadmap as RoadmapEntry[]);
+  const all = folders.flatMap((folder) => folder.certificates);
+  const earned = all.filter((c) => c.status === "earned").length;
 
   return (
     <div className="flex w-full justify-center bg-[color:var(--paper)]">
@@ -51,7 +53,7 @@ export default function Certificates() {
         <header className="cf-header panel-chunk" data-cursor="text">
           <h1 className="cf-title">Certificates</h1>
           <p className="cf-dek">
-            {total ? `${total} current ${total === 1 ? "credential" : "credentials"}, filed by who issued them.` : "Credentials, filed by who issued them."}
+            {earned} earned, {all.length - earned} still ahead on my certification path.
           </p>
         </header>
 

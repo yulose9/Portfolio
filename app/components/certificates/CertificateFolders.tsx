@@ -3,7 +3,7 @@
 import { ArrowUpRight, ArrowsClockwise } from "@phosphor-icons/react";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 
-import { hasExpired, type CertificateFolder, type FolderCertificate } from "../../lib/certificates";
+import { hasExpired, NOT_EARNED, type CertificateFolder, type FolderCertificate } from "../../lib/certificates";
 import { haptic } from "../../lib/haptics";
 import { useToday } from "../../lib/use-today";
 import FolderMark from "./FolderMark";
@@ -21,8 +21,6 @@ const EDGE = 16;
 const CLOSE_AFTER = 120;
 /** Sheets peeking out of a folder: it looks fuller as it fills, up to here. */
 const MAX_SHEETS = 4;
-
-const plural = (n: number) => `${n} ${n === 1 ? "certificate" : "certificates"}`;
 
 /* The open folder's list lives in the URL (?folder=aws): linkable, survives a reload. */
 const FOLDER_EVENT = "certificates:folder";
@@ -56,11 +54,13 @@ function FanCard({ folder, certificate }: { folder: CertificateFolder; certifica
           // eslint-disable-next-line @next/next/no-img-element
           <img src={certificate.image} alt="" width={56} height={56} loading="lazy" decoding="async" />
         ) : (
-          <FolderMark folder={folder} />
+          <FolderMark folder={folder} title={certificate.title} />
         )}
       </span>
       <span className="cf-card-title">{certificate.title}</span>
-      {certificate.renewed ? (
+      {certificate.status === "planned" ? (
+        <span className="cf-card-meta">{NOT_EARNED}</span>
+      ) : certificate.renewed ? (
         <span className="cf-card-meta cf-renewed">
           <ArrowsClockwise size={12} aria-hidden="true" />
           Recertified {certificate.renewed}
@@ -76,7 +76,9 @@ function FanCard({ folder, certificate }: { folder: CertificateFolder; certifica
       <ArrowUpRight className="cf-card-out" size={14} aria-hidden="true" />
     </a>
   ) : (
-    <span className="cf-card">{body}</span>
+    <span className="cf-card" data-status={certificate.status}>
+      {body}
+    </span>
   );
 }
 
@@ -96,6 +98,7 @@ function Folder({
   onChoose: () => void;
 }) {
   const count = folder.certificates.length;
+  const earned = folder.certificates.filter((c) => c.status === "earned").length;
   const overflow = count > FAN_MAX;
   const fan = folder.certificates.slice(0, overflow ? FAN_MAX - 1 : FAN_MAX);
   const slots = fan.length + (overflow ? 1 : 0);
@@ -135,7 +138,7 @@ function Folder({
 
         <button type="button" className="cf-trigger" aria-haspopup="dialog" onClick={onChoose}>
           <span className="sr-only">
-            Open {folder.name}, {plural(count)}
+            Open {folder.name}, {earned} of {count} earned
           </span>
         </button>
 
@@ -161,7 +164,10 @@ function Folder({
           </span>
           <span className="cf-label">
             <span className="cf-name">{folder.name}</span>
-            <span className="cf-count">{plural(count)}</span>
+            <span className="cf-count">
+              {earned} of {count}
+              <span className="cf-count-word"> earned</span>
+            </span>
           </span>
         </span>
       </div>
@@ -201,7 +207,7 @@ export default function CertificateFolders({ folders: filed }: { folders: Certif
       <ul
         className="cf-stage"
         style={
-          { "--r2": rows(2), "--r3": rows(3), "--r5": rows(5) } as React.CSSProperties
+          { "--r3": rows(3), "--r4": rows(4), "--r6": rows(6) } as React.CSSProperties
         }
       >
         {folders.map((folder, index) => (
