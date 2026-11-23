@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import PageCrumbs from "../../../components/PageCrumbs";
 import { notFound } from "next/navigation";
 
 import { coverImageStyle, coverStyle } from "../../../../cms/cover";
@@ -173,20 +174,14 @@ export default async function ArticlePage({ params }: Props) {
   // A banner cover spans the page above the column, the icon over its edge.
   const banner = post.cover && coverStyle(post.cover) === "banner" ? post.cover : null;
   const breadcrumbs = (
-    <nav className="article-nav" aria-label="Breadcrumb">
-      <ol className="breadcrumbs">
-        <li>
-          <Link href="/">Home</Link>
-        </li>
-        <li>
-          <Link href="/writing">Writing</Link>
-        </li>
-        {parent ? <li><Link href={`/writing/${parent.slug}`}>{parent.title}</Link></li> : null}
-        <li aria-current="page">
-          <FluentText>{post.title}</FluentText>
-        </li>
-      </ol>
-    </nav>
+    <PageCrumbs
+      className="article-nav"
+      items={[
+        { label: "Writing", href: "/writing" },
+        ...(parent ? [{ label: parent.title, href: `/writing/${parent.slug}` }] : []),
+        { label: <FluentText>{post.title}</FluentText>, name: post.title },
+      ]}
+    />
   );
 
   return (

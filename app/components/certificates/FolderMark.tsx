@@ -60,7 +60,7 @@ const VENDOR_MARKS: [RegExp, Glyph, string][] = [
 
 /*
  * The issuer's real mark, on a white sticker. Vendor logos come from Simple
- * Icons; AWS, Google's 2025 G and Azure's official logo from their own files.
+ * Icons; AWS, Google's 2025 G and Azure's official logos from Wikimedia Commons.
  */
 export default function FolderMark({
   folder,
@@ -84,7 +84,7 @@ export default function FolderMark({
   }
   const src =
     folder.id === "aws"
-      ? "/tools/aws.svg"
+      ? "/images/certifications/aws.svg"
       : folder.id === "google"
         ? "/images/certifications/google-g.svg"
         : folder.id === "azure"

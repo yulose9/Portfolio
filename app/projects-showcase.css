@@ -586,7 +586,7 @@ html:has(.project-showcase) .showcase-legal .site-compliance-footer {
 
 /* Touch: 44px targets, as the platforms ask. */
 @media (pointer: coarse) {
-  .showcase-crumbs a,
+  .showcase-crumbs .breadcrumbs a,
   .showcase-links a {
     min-height: 44px;
   }
@@ -651,6 +651,10 @@ html:has(.project-showcase) .showcase-legal .site-compliance-footer {
   }
   .showcase-scroll {
     border-top: 1px solid var(--line);
+  }
+  /* The back button does the ticket's job here, and the title needs the room. */
+  .showcase-badge-hit {
+    display: none;
   }
   /* Scrolling to the ring (Try a preview, choosing a project) clears the bar. */
   .showcase-stage {

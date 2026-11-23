@@ -4,6 +4,7 @@ import { readTagPage } from "../../../../lib/tag-pages";
 import UpdatedAt from "../../../../components/UpdatedAt";
 import type { Metadata } from "next";
 import Link from "next/link";
+import PageCrumbs from "../../../../components/PageCrumbs";
 import { notFound } from "next/navigation";
 
 import { tagSlug } from "../../../../../cms/format";
@@ -113,17 +114,7 @@ export default async function TagPage({ params }: Props) {
   return (
     <div className="flex w-full justify-center bg-[color:var(--paper)]">
       <main id="main" tabIndex={-1} data-cursor-frame className="page-shell page-enter article-shell article-page writing-index w-full max-w-[672px] py-16 sm:py-24">
-        <nav className="article-nav" aria-label="Breadcrumb">
-          <ol className="breadcrumbs">
-            <li>
-              <Link href="/">Home</Link>
-            </li>
-            <li>
-              <Link href="/writing">Writing</Link>
-            </li>
-            <li aria-current="page">{name}</li>
-          </ol>
-        </nav>
+        <PageCrumbs className="article-nav" items={[{ label: "Writing", href: "/writing" }, { label: name }]} />
         <header className="article-header">
           <p className="article-eyebrow">Tag</p>
           <h1 className="article-title">{custom.title||name}</h1>

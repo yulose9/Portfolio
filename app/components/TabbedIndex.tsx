@@ -870,10 +870,8 @@ const ICONS = {
  * Issuer marks, from Simple Icons — real trademarks, used to identify the body
  * that actually issued each credential.
  *
- * AWS, Azure and Microsoft are deliberately absent: Simple Icons carries none
- * of them any more, having removed those marks on request, and a trademark is
- * not something to redraw by hand from memory. Both of those certificates are
- * cloud credentials, so they take a neutral cloud glyph instead.
+ * AWS, Azure and Google use their official full-color logos instead
+ * (BRAND_LOGOS). Simple Icons no longer carries the first two.
  */
 const LOGOS = {
   github: SiGithub,
@@ -881,6 +879,14 @@ const LOGOS = {
   google: SiGoogle,
   cloud: Cloud,
 } as const;
+
+/** Official logos, from Wikimedia Commons. AWS's wordmark needs a white version on dark. */
+const CERT = "/images/certifications";
+const BRAND_LOGOS: { match: RegExp; light: string; dark?: string }[] = [
+  { match: /\baws\b|amazon/i, light: `${CERT}/aws.svg`, dark: `${CERT}/aws-dark.svg` },
+  { match: /azure/i, light: `${CERT}/azure.svg` },
+  { match: /google|cloud digital leader/i, light: `${CERT}/google-g.svg` },
+];
 
 /*
  * Contact link marks. GitHub and X are the real trademarks, used to identify
@@ -900,6 +906,7 @@ function Row({ title, company, year, href, icon, logo }: Entry) {
   const external = href?.startsWith("http");
   const Icon = icon ? ICONS[icon] : null;
   const Logo = logo ? LOGOS[logo] : null;
+  const brand = logo ? BRAND_LOGOS.find((b) => b.match.test(`${title} ${company ?? ""}`)) : undefined;
 
   const content = (
     <span className="flex items-start gap-4">
@@ -910,11 +917,20 @@ function Row({ title, company, year, href, icon, logo }: Entry) {
           <Icon size={20} weight="light" aria-hidden="true" />
         </span>
       ) : null}
-      {Logo ? (
+      {brand ? (
+        <span className="mt-[2px] flex h-5 w-6 shrink-0 items-center justify-center">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={brand.light} alt="" width={24} height={20} loading="lazy" decoding="async" className={`h-full w-full object-contain ${brand.dark ? "work-mark-light" : ""}`} />
+          {brand.dark ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={brand.dark} alt="" width={24} height={20} loading="lazy" decoding="async" className="work-mark-dark h-full w-full object-contain" />
+          ) : null}
+        </span>
+      ) : Logo ? (
         // currentColor, not the brand colour: a row of vendor colours would
         // pull every eye to the logos on an otherwise monochrome page. 16px so
         // a solid mark reads no heavier than the 20px hairline icons above.
-        <span className="mt-[4px] shrink-0 text-zinc-500">
+        <span className="mt-[2px] flex h-5 w-6 shrink-0 items-center justify-center text-zinc-500">
           <Logo size={16} color="currentColor" aria-hidden="true" />
         </span>
       ) : null}

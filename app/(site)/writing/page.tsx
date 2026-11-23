@@ -1,6 +1,7 @@
 import { SITE_SOCIAL_CARDS, pageSocialMetadata } from "../../lib/site-social";
 import type { Metadata } from "next";
 import Link from "next/link";
+import PageCrumbs from "../../components/PageCrumbs";
 
 import WritingMenu from "../../components/writing/WritingMenu";
 import WritingFront from "../../components/writing/WritingFront";
@@ -86,14 +87,7 @@ export default function WritingIndex() {
     <WritingMenu>
     <div className="flex w-full justify-center bg-[color:var(--paper)]">
       <main id="main" tabIndex={-1} data-cursor-frame className="page-shell article-shell writing-index wi w-full pt-12 pb-16 sm:pt-16 sm:pb-24">
-        <nav className="article-nav" aria-label="Breadcrumb">
-          <ol className="breadcrumbs">
-            <li>
-              <Link href="/">Home</Link>
-            </li>
-            <li aria-current="page">Writing</li>
-          </ol>
-        </nav>
+        <PageCrumbs className="article-nav" items={[{ label: "Writing" }]} />
 
         <WritingFront posts={posts} />
 

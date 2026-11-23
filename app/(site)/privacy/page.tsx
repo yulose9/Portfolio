@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import PageCrumbs from "../../components/PageCrumbs";
 import { SITE_INFO } from "../../constants/seo";
 import { SITE_SOCIAL_CARDS, pageSocialMetadata } from "../../lib/site-social";
 import DocumentMenu from "../../components/menu/DocumentMenu";
@@ -41,14 +42,7 @@ export default function PrivacyPolicy() {
           data-cursor-frame
           className="page-shell page-enter article-shell article-page w-full max-w-[672px] py-16 sm:py-24"
         >
-          <nav className="article-nav" aria-label="Breadcrumb">
-            <ol className="breadcrumbs">
-              <li>
-                <Link href="/">Home</Link>
-              </li>
-              <li aria-current="page">Privacy Policy</li>
-            </ol>
-          </nav>
+          <PageCrumbs className="article-nav" items={[{ label: "Privacy Policy" }]} />
 
           <header data-cursor="text" className="article-header mb-12">
             <h1 data-cursor="text" className="article-title text-3xl font-semibold tracking-tight text-[color:var(--fg)]">

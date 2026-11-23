@@ -282,9 +282,11 @@ export function useRing(slots: RingSlot[], onCentre: (project: string | null) =>
 
   /*
    * Swiping on a touch screen. The gesture's direction is decided once it has
-   * moved 8px: sideways turns the ring (and stops the page scrolling under the
-   * finger, which needs a non-passive touchmove), vertical is left to the
-   * page. A touch that starts inside a live demo belongs to the demo.
+   * moved 8px: sideways turns the ring, vertical is left to the page. The
+   * listener is passive and never cancels: the stage's touch-action: pan-y
+   * already keeps sideways swipes off the page, and a cancellable touchmove
+   * makes the browser wait on this thread before every scroll, which froze
+   * the page while it was still loading. A touch that starts inside a live demo belongs to the demo.
    */
   useEffect(() => {
     const stage = stageRef.current;
@@ -319,7 +321,6 @@ export function useRing(slots: RingSlot[], onCentre: (project: string | null) =>
         }
       }
       if (t.axis !== "x") return;
-      event.preventDefault();
       const next = t.from - dx / (width.current * PITCH);
       const dt = Math.max(1, event.timeStamp - t.t) / 1000;
       t.v = t.v * 0.6 + ((next - position.current) / dt) * 0.4;
@@ -340,7 +341,7 @@ export function useRing(slots: RingSlot[], onCentre: (project: string | null) =>
     };
 
     stage.addEventListener("touchstart", start, { passive: true });
-    stage.addEventListener("touchmove", move, { passive: false });
+    stage.addEventListener("touchmove", move, { passive: true });
     stage.addEventListener("touchend", end);
     stage.addEventListener("touchcancel", end);
     return () => {

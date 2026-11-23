@@ -2,6 +2,7 @@
 
 import { ArrowUpLeft, ArrowUpRight } from "@phosphor-icons/react";
 import Link from "next/link";
+import PageCrumbs from "../PageCrumbs";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
 
@@ -199,13 +200,14 @@ export default function ProjectShowcase({
   // Arrival is also the ring's one entrance: it lands a card and a half back
   // and settles onto its card with its own spring, which shows a first-time
   // visitor that it turns. Quiet, so the panel and URL don't flick through
-  // the cards it passes; skipped under reduced motion.
+  // the cards it passes. Skipped under reduced motion, and on touch screens,
+  // where it would compete with the visitor's first scroll.
   const arrived = useRef(false);
   useEffect(() => {
     if (!arrived.current) {
       arrived.current = true;
       const home = nearest(view);
-      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      if (window.matchMedia("(prefers-reduced-motion: reduce), (pointer: coarse)").matches) {
         jump(home);
         return;
       }
@@ -278,33 +280,24 @@ export default function ProjectShowcase({
     <div className="showcase">
       <section className="showcase-panel">
         <div className="showcase-bar">
-        <nav className="showcase-crumbs" aria-label="Breadcrumb">
-          <ol className="breadcrumbs">
-            <li>
-              <Link href="/">Home</Link>
-            </li>
-            {current ? (
-              <>
-                <li>
-                  <Link
-                    href="/projects"
-                    onClick={(event) => {
+        <PageCrumbs
+          className="showcase-crumbs"
+          items={
+            current
+              ? [
+                  {
+                    label: "Projects",
+                    href: "/projects",
+                    onClick: (event) => {
                       event.preventDefault();
                       choose(null);
-                    }}
-                  >
-                    Projects
-                  </Link>
-                </li>
-                <li aria-current="page" translate="no" key={current.slug} title={current.title}>
-                  {current.title}
-                </li>
-              </>
-            ) : (
-              <li aria-current="page">Projects</li>
-            )}
-          </ol>
-        </nav>
+                    },
+                  },
+                  { label: current.title, name: current.title, noTranslate: true },
+                ]
+              : [{ label: "Projects" }]
+          }
+        />
           <div className="showcase-bar-tools">
             {current ? (
               <button

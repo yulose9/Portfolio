@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import PageCrumbs from "../../components/PageCrumbs";
 
 import AnalyticsPrivacy from "../../components/AnalyticsPrivacy";
 import CertificateFolders from "../../components/certificates/CertificateFolders";
@@ -39,14 +40,7 @@ export default function Certificates() {
     <div className="flex w-full justify-center bg-[color:var(--paper)]">
       <main id="main" tabIndex={-1} data-cursor-frame className="page-shell cf-page w-full">
         <div className="cf-bar">
-          <nav aria-label="Breadcrumb">
-            <ol className="breadcrumbs">
-              <li>
-                <Link href="/">Home</Link>
-              </li>
-              <li aria-current="page">Certificates</li>
-            </ol>
-          </nav>
+          <PageCrumbs items={[{ label: "Certificates" }]} />
           <ThemeToggle />
         </div>
 

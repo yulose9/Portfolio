@@ -75,6 +75,80 @@
   outline-offset: 2px;
 }
 
+/* The way back: the same small button and one-line trail on every subpage. */
+.crumbs {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+.crumbs a.crumbs-back {
+  position: relative;
+  /* Scoped past the site's touch-target rule for links, which sets display: flex. */
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 999px;
+  color: var(--fg-2);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  transition: background-color 150ms ease, color 150ms ease, transform 120ms ease;
+  -webkit-tap-highlight-color: transparent;
+}
+/* A 44px target around a 28px button. */
+.crumbs-back::after {
+  content: "";
+  position: absolute;
+  inset: -8px;
+}
+.crumbs-back:active {
+  transform: scale(0.94);
+}
+.crumbs-back:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .crumbs-back:hover {
+    background: var(--wash);
+    color: var(--fg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .crumbs-back:active {
+    transform: none;
+  }
+}
+.crumbs .breadcrumbs {
+  flex: 0 1 auto;
+  flex-wrap: nowrap;
+  min-width: 0;
+}
+.crumbs .breadcrumbs li {
+  flex: none;
+}
+.crumbs .breadcrumbs li:not(:first-child) {
+  flex: 0 1 auto;
+}
+.crumbs .breadcrumbs li:not(:first-child) a {
+  overflow: hidden;
+  min-width: 0;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.crumbs .breadcrumbs li[aria-current] {
+  display: block;
+  max-width: none;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.crumbs .breadcrumbs li[aria-current]::before {
+  margin-right: 0.35rem;
+}
+
 /* Contents */
 .article-main {
   position: relative;

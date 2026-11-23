@@ -13,11 +13,7 @@
   color: var(--fg);
   overflow-wrap: anywhere;
 }
-.project-breadcrumbs { margin-bottom: clamp(40px, 6vw, 64px); font-size: 13px; line-height: 1.5; color: var(--fg-3); }
-.project-breadcrumbs ol { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; list-style: none; padding: 0; margin: 0; }
-.project-breadcrumbs li { min-width: 0; display: flex; align-items: center; gap: 10px; }
-.project-breadcrumbs li + li::before { content: "/"; color: var(--fg-4); }
-.project-breadcrumbs a, .project-footer > a { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: var(--fg-2); text-decoration: none; }
+.project-footer > a { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: var(--fg-2); text-decoration: none; }
 .project-header { gap: 18px; }
 .project-header .article-title { font-size: clamp(30px, 1.5rem + 2vw, 44px); line-height: 1.13; }
 .project-header .article-dek { font-size: clamp(17px, 1rem + .3vw, 20px); line-height: 1.55; }
@@ -51,13 +47,11 @@
 .analytics-privacy { display: block; margin: 24px auto; padding: 8px 12px; border: 0; background: transparent; color: var(--fg-3); font: inherit; font-size: 12px; cursor: pointer; }
 @media (hover: hover) and (pointer: fine) {
   .project-external:hover { background-color: var(--wash); }
-  .project-breadcrumbs a:hover, .project-footer > a:hover { color: var(--fg); text-decoration: underline; text-underline-offset: 4px; }
+  .project-footer > a:hover { color: var(--fg); text-decoration: underline; text-underline-offset: 4px; }
   .project-related a:hover { color: var(--blue); }
 }
 @media (max-width: 600px) {
   .project-article { padding-inline: max(20px, env(safe-area-inset-left)) max(20px, env(safe-area-inset-right)); }
-  .project-breadcrumbs { margin-bottom: 32px; }
-  .project-breadcrumbs [aria-current] { display: none; }
   .project-property-list > div { grid-template-columns: 102px minmax(0, 1fr); gap: 10px; }
   .project-reading { margin-top: 32px; }
   .project-reading .article-body { font-size: 16px; line-height: 1.75; }

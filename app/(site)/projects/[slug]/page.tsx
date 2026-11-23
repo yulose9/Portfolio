@@ -1,4 +1,5 @@
 import Link from "next/link";
+import PageCrumbs from "../../../components/PageCrumbs";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { ArrowLeft, ArrowRight } from "@phosphor-icons/react/dist/ssr";
@@ -56,13 +57,18 @@ export default async function ProjectPage({ params }: Props) {
     {[...new Set([...fontLinks(page.fonts), ...inlineFontLinks(page.body)])].map(href => <link key={href} rel="stylesheet" href={href} precedence="default" />)}
     <main id="main" tabIndex={-1} style={fontVars(page.fonts) as React.CSSProperties}
       className="project-article article-shell article-page page-shell" data-content-id={page.id} data-content-kind="project" data-cursor-frame>
-      <nav className="project-breadcrumbs" aria-label="Breadcrumbs">
-        <ol>
-          <li><Link href="/projects"><ArrowLeft size={16} aria-hidden="true" />Projects</Link></li>
-          {ancestors.map(project => <li key={project.id}><Link href={`/projects/${project.slug}`}><FluentText>{project.title}</FluentText></Link></li>)}
-          <li aria-current="page"><FluentText>{page.title}</FluentText></li>
-        </ol>
-      </nav>
+      <PageCrumbs
+        className="article-nav"
+        items={[
+          { label: "Projects", href: "/projects" },
+          ...ancestors.map((project) => ({
+            label: <FluentText>{project.title}</FluentText>,
+            name: project.title,
+            href: `/projects/${project.slug}`,
+          })),
+          { label: <FluentText>{page.title}</FluentText>, name: page.title },
+        ]}
+      />
       <ArticleMenu title={page.title} url={url} markdownUrl={`/projects/${page.slug}/index.md`}>
       <article className="article" data-has-toc={headings.length > 1 || undefined}>
         <header className="article-header project-header">
