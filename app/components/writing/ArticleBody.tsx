@@ -3,6 +3,8 @@ import { toJsxRuntime, type Components } from "hast-util-to-jsx-runtime";
 import { Fragment, jsx, jsxs } from "react/jsx-runtime";
 import { Tweet } from "react-tweet";
 
+import DemoPlayer from "../demos/DemoPlayer";
+import { cleanDemo } from "../../../cms/demos";
 import { isChartType, isNumeric } from "../../../cms/blocks";
 import { parseEmbed, youtubeFrame, type Embed } from "../../../cms/embeds";
 import CodeBlock from "../code/CodeBlock";
@@ -26,6 +28,11 @@ import { Glimpse, type GlimpseData } from "../kit/inputs/glimpse";
  * lazy iframes (SocialEmbed), YouTube a lazy player. Images are marked
  * for the zoom the page's enhancement island adds.
  */
+
+function ProductDemoBlock(props: Record<string, unknown>) {
+  const demo = cleanDemo({ scene: props["data-scene"], theme: props["data-theme"], caption: props["data-caption"] });
+  return demo ? <DemoPlayer {...demo} /> : null;
+}
 
 function EmbedBlock(props: Record<string, unknown>) {
   let embed: Embed;
@@ -187,7 +194,7 @@ export default function ArticleBody({
     jsxs,
     components: {
       "x-embed": EmbedBlock, "x-audio": AudioBlock, img: ZoomableImage, span: MentionSpan,
-      "x-code": CodeFrame, "x-code-tabs": CodeTabsBlock, "x-chart": ChartBlock, "x-poll": PollBlock,
+      "x-code": CodeFrame, "x-code-tabs": CodeTabsBlock, "x-chart": ChartBlock, "x-product-demo": ProductDemoBlock, "x-poll": PollBlock,
       "x-cite": CiteBlock, "x-data-table": DataTableBlock, video: VideoBlock,
       ...(previews ? { a: LinkBlock } : {}),
       ...components,

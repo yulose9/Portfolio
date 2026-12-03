@@ -105,6 +105,7 @@ import { coverStyle, withCoverStyle } from "../../../cms/cover";
 import { showsSubtitle, withSubtitle } from "../../../cms/subtitle";
 import { CodeTabsBlock } from "./extensions/code-tabs";
 import { ChartBlock } from "./extensions/chart";
+import { ProductDemo } from "./extensions/product-demo";
 import { PollBlock } from "./extensions/poll";
 import { CitationNode } from "./extensions/citation";
 import { TablePlus } from "./extensions/table-plus";
@@ -439,7 +440,7 @@ function Composer({ initial, onBack, onOpen, options }: { initial: Draft; onBack
   const editor = useEditor({
     immediatelyRender: false,
     extensions: [
-      UniqueID.configure({attributeName:"blockId",types:["paragraph","heading","blockquote","codeBlock","bulletList","orderedList","listItem","taskList","taskItem","image","horizontalRule","table","tableRow","tableCell","tableHeader","callout","details","detailsSummary","detailsContent","embed","media","codeTabs","chart","poll"]}),
+      UniqueID.configure({attributeName:"blockId",types:["paragraph","heading","blockquote","codeBlock","bulletList","orderedList","listItem","taskList","taskItem","image","horizontalRule","table","tableRow","tableCell","tableHeader","callout","details","detailsSummary","detailsContent","embed","media","codeTabs","chart","poll","productDemo"]}),
       StarterKit.configure({
         codeBlock: false,
         heading: { levels: [2, 3, 4] },
@@ -488,6 +489,7 @@ function Composer({ initial, onBack, onOpen, options }: { initial: Draft; onBack
       Media,
       CodeTabsBlock,
       ChartBlock,
+      ProductDemo,
       PollBlock,
       CitationNode,
       FluentEmoji,

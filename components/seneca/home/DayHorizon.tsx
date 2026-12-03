@@ -1,4 +1,5 @@
 "use client";
+import WalkthroughButton from "@/app/components/demos/WalkthroughButton";
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { Plus, Clock3, Pencil, GripVertical, ChevronDown, ListChecks, PanelTopClose, Rows3 } from 'lucide-react';
@@ -110,7 +111,7 @@ export default function DayHorizon() {
   const guide = <>{now !== null && <i className="hz-now-line" style={{ left: `${now / 14.4}%` }} />}{inspect !== null && <i className="hz-inspect-line" style={{ left: `${inspect / 14.4}%` }} />}</>;
   return <section className={`sn-horizon sn-card ${compact ? 'is-compact' : ''} ${drag.dragging ? 'is-dragging' : ''}`} aria-labelledby="sn-horizon-title">
     <header className="hz-head"><div><h2 id="sn-horizon-title"><Clock3 size={20} />Your daily rhythm</h2><p>Philippine time · {protocolCategory} protocol · repeats daily</p></div>
-      <div className="hz-actions"><button className="hz-view" aria-label={compact ? 'Expand timeline' : 'Compact timeline'} aria-pressed={compact} onClick={() => { setCompact(!compact); try { localStorage.setItem('seneca_horizon_compact', String(!compact)); } catch { /* optional preference */ } }} data-sound="select">{compact ? <Rows3 size={16} /> : <PanelTopClose size={16} />}<span>{compact ? 'Expand' : 'Compact'}</span></button><button ref={addButton} className="sn-btn sn-btn-primary" onClick={() => setDraft(makeBlock())} disabled={status === 'loading'}><Plus size={16} />Plan time</button></div>
+      <div className="hz-actions"><WalkthroughButton scene="rhythm" compact /><button className="hz-view" aria-label={compact ? 'Expand timeline' : 'Compact timeline'} aria-pressed={compact} onClick={() => { setCompact(!compact); try { localStorage.setItem('seneca_horizon_compact', String(!compact)); } catch { /* optional preference */ } }} data-sound="select">{compact ? <Rows3 size={16} /> : <PanelTopClose size={16} />}<span>{compact ? 'Expand' : 'Compact'}</span></button><button ref={addButton} className="sn-btn sn-btn-primary" onClick={() => setDraft(makeBlock())} disabled={status === 'loading'}><Plus size={16} />Plan time</button></div>
     </header>
     <div className="hz-stats">
       <div><span>Planned</span><strong><Num value={plan.covered / 60} format={{ maximumFractionDigits: 1 }} /> <small>hours</small></strong></div>

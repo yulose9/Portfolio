@@ -1,4 +1,5 @@
 "use client";
+import WalkthroughButton from "../../components/demos/WalkthroughButton";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Input } from "@cloudflare/kumo/components/input";
 import { Button } from "@cloudflare/kumo/components/button";
@@ -203,6 +204,7 @@ export default function WebsiteEditor() {
         }
         actions={
         <>
+          <WalkthroughButton scene="appearance" compact />
           <Button
             disabled={!content}
             onClick={async () => {

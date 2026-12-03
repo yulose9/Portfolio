@@ -50,7 +50,7 @@ Apps cache previews independently. Versioned image URLs help on the next scrape;
 
 The Impeccable detector found one existing accent border in the Telegram mock. It is retained because it represents Telegram’s preview treatment. This is an illustrative platform mock, not a new site-wide decoration. No other findings were returned for the social renderer and preview targets. Interactive accessibility inspection remains not exercised; generated images and source metadata were reviewed, not claimed as a full WCAG audit.
 
-Final local validation on 2026-11-09: production build successful; 320 tests passing; API types passing; all 17 public pages have distinct valid PNG previews under 1 MB. A legacy `temp_gallery.html` asset contact sheet is marked `noindex, nofollow` and excluded from public-page checks. This directive does not make its URL private.
+Final local validation on 2026-11-09: production build successful; 320 tests passing; API types passing; all 17 public pages have distinct valid PNG previews under 1 MB. The legacy `temp_gallery.html` contact sheet and its raw photos were removed on 2026-12-03 because the photos carried GPS data.
 
 ## Live follow-up, 2026-11-09
 

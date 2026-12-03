@@ -22,6 +22,7 @@ import {
   ChartLine,
   ClockCounterClockwise,
   FileText,
+  FilmStrip,
   Flame,
   FolderSimple,
   Globe,
@@ -80,6 +81,7 @@ export const DESTINATION_ICON: Record<Destination, Icon> = {
   projects: Briefcase,
   website: Globe,
   seneca: Flame,
+  demos: FilmStrip,
 };
 
 /*
@@ -506,6 +508,7 @@ function Navigation() {
         <Sidebar.Menu>
           <ViewGroup scope="writing" />
           <ViewGroup scope="projects" />
+          {item("demos")}
         </Sidebar.Menu>
       </Sidebar.Group>
       <Sidebar.Group>

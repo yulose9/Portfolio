@@ -35,9 +35,12 @@ if (posthogKey !== undefined && posthogKey !== "") {
 const fs = require("node:fs");
 const path = require("node:path");
 
+const SLUG = /^[a-z0-9][a-z0-9-]{0,100}$/;
+
 function writeRedirects() {
   const out = path.join(__dirname, "public", "_redirects");
   const rules = [];
+  const polls = new Set();
   for (const kind of ["writing", "projects"]) {
   const dir = path.join(__dirname, "content", kind);
   if (fs.existsSync(dir)) {
@@ -48,9 +51,13 @@ function writeRedirects() {
         return match ? JSON.parse(match[1]) : fallback;
       };
       const slug = field("slug", "");
+      // Each value becomes a line of _redirects, so only plain slugs pass: a
+      // space or newline in one would add a rule of its own.
+      if (!SLUG.test(slug)) continue;
       for (const old of field("redirectFrom", [])) {
-        if (old && old !== slug) rules.push(`/${kind}/${old} /${kind}/${slug} 301`);
+        if (typeof old === "string" && SLUG.test(old) && old !== slug) rules.push(`/${kind}/${old} /${kind}/${slug} 301`);
       }
+      for (const [, id] of text.matchAll(/data-poll="([a-z0-9]{6,32})"/g)) polls.add(id);
     }
   }
   }
@@ -60,6 +67,9 @@ function writeRedirects() {
   } else if (fs.existsSync(out)) {
     fs.rmSync(out);
   }
+  // The polls that exist: functions/api/polls/[id].ts answers only for these,
+  // so made-up ids can't spend KV writes. Generated, so it's gitignored.
+  fs.writeFileSync(path.join(__dirname, "public", "polls.json"), JSON.stringify([...polls].sort()));
 }
 writeRedirects();
 

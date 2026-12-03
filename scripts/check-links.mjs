@@ -101,7 +101,7 @@ function check(sourceLabel, sourceFile, raw, base) {
 
 for (const file of files.filter((f) => f.endsWith(".html"))) {
   const rel = path.relative(root, file).split(path.sep).join("/");
-  if (rel.startsWith("admin") || rel === "temp_gallery.html") continue;
+  if (rel.startsWith("admin")) continue;
   const html = fs.readFileSync(file, "utf8")
     // Inline scripts and JSON-LD aren't navigable links.
     .replace(/<script[\s\S]*?<\/script>/g, "");

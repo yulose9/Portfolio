@@ -16,7 +16,7 @@ import {
   useState,
 } from "react";
 
-import { At, CalendarBlank, ChartBar, ChartBarHorizontal, FileText, GithubLogo, Quotes, Table, Tabs } from "@phosphor-icons/react";
+import { FilmStrip, At, CalendarBlank, ChartBar, ChartBarHorizontal, FileText, GithubLogo, Quotes, Table, Tabs } from "@phosphor-icons/react";
 
 import { DEFAULT_CHART_CSV, newPollId } from "../../../cms/blocks";
 import { BLOCKS, inserts, turnInto, type BlockKind } from "./commands";
@@ -130,6 +130,11 @@ const EXTRA_ITEMS: SlashItem[] = [
       fresh(e, r);
       e.chain().focus().insertTable({ rows: 4, cols: 3, withHeaderRow: true }).updateAttributes("table", { tableStyle: "data" }).run();
     },
+  },
+  {
+    id: "product-demo", group: slashGroupOf("product-demo"), title: "Product demo", hint: "An animated product walkthrough",
+    keywords: ["demo", "walkthrough", "stageshow", "product"], icon: <FilmStrip {...EI} />,
+    run: (e, r) => { fresh(e, r); e.chain().focus().insertContent({ type: "productDemo", attrs: { scene: "rhythm", theme: "auto", caption: "" } }).run(); },
   },
   {
     id: "chart", group: slashGroupOf("chart"), title: "Chart", hint: "Bar, line, area, pie or donut",

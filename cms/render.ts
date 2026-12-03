@@ -7,6 +7,7 @@ import remarkParse from "remark-parse";
 import remarkRehype from "remark-rehype";
 import { unified, type PluggableList } from "unified";
 
+import { DEMO_IDS, cleanDemo } from "./demos";
 import { parseEmbed } from "./embeds";
 import { fluentUrl, splitEmoji } from "./emoji";
 import { imageInfo, videoInfo } from "./media";
@@ -197,6 +198,10 @@ function rehypeEditorial(options: { resolvePage?: PageResolver } = {}) {
               : tableFrame(table, { dataTableStyle: style, ...width });
             continue;
           }
+        }
+        if (node.tagName === "div" && node.properties.dataProductDemo) {
+          const demo = cleanDemo({ scene: node.properties.dataProductDemo, theme: node.properties.dataDemoTheme, caption: node.properties.dataCaption });
+          if (demo) { kids[i] = el("x-product-demo", { dataScene: demo.scene, dataTheme: demo.theme, dataCaption: demo.caption }); continue; }
         }
         if (node.tagName === "div" && isChartType(node.properties.dataChart)) {
           const table = node.children.find((k): k is Element => isEl(k, "table"));
@@ -699,7 +704,7 @@ export async function markdownToTree(markdown: string, extra: PluggableList = []
         span: [...(defaultSchema.attributes?.span ?? []), ["dataTextColor", /^(#[0-9a-f]{6}|inherit)$/i], ["dataTextFont",...FONT_CATALOG.map(f=>f.family)], ["dataTextOpacity",/^\d{1,3}$/]],
         img: [...(defaultSchema.attributes?.img ?? []), "dataInlineLogo", "dataLogoHref", "dataHeadingIcon"],
         code: [...(defaultSchema.attributes?.code ?? []), "dataMeta"],
-        div: [...(defaultSchema.attributes?.div ?? []), ["dataTable", ...TABLE_STYLES], ["dataHeader", ...TABLE_HEADERS], ["dataWidth", ...TABLE_WIDTHS], ["dataBg", TABLE_COLOR_LIST], ["dataFg", TABLE_COLOR_LIST], ["dataChart", ...CHART_TYPES], "dataTitle", ["dataPoll", POLL_ID], "dataCodeTabs"],
+        div: [...(defaultSchema.attributes?.div ?? []), ["dataTable", ...TABLE_STYLES], ["dataHeader", ...TABLE_HEADERS], ["dataWidth", ...TABLE_WIDTHS], ["dataBg", TABLE_COLOR_LIST], ["dataFg", TABLE_COLOR_LIST], ["dataChart", ...CHART_TYPES], ["dataProductDemo", ...DEMO_IDS], ["dataDemoTheme", "auto", "light", "dark"], "dataCaption", "dataTitle", ["dataPoll", POLL_ID], "dataCodeTabs"],
         a: [...(defaultSchema.attributes?.a ?? []), "dataCite", "dataTitle", "dataSnippet"],
         video: ["src", "poster", "controls", "muted", "loop", "autoPlay", "playsInline", "preload", "width", "height", "title", ["dataCaptions", /^(?:\/(?!\/)|https:\/\/)[^\s"<>]+\.vtt$/i]],
         audio: ["src", "controls", "preload", "title"],

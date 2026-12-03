@@ -1,4 +1,5 @@
 "use client";
+import WalkthroughButton from "../../components/demos/WalkthroughButton";
 
 import { Tabs, TabsList, TabsTrigger } from "../../components/kit/tabs";
 import { SlidingNumber } from "../../components/kit/inputs/counter";
@@ -428,6 +429,7 @@ export default function PostList({
         subtitle={<span title={email}>Posts, drafts and scheduled pieces</span>}
         actions={
           <>
+          <WalkthroughButton scene="publishing" compact />
             <Menu.Root modal={false}>
               <Menu.Trigger render={<Button variant="secondary" />}>
                 Workspace

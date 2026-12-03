@@ -20,6 +20,7 @@ import ControlShell, { destinationFromUrl, type Destination } from "./ControlShe
 import AnalyticsDashboard from "./AnalyticsDashboard";
 import WebsiteEditor from "./WebsiteEditor";
 import ProjectsWorkspace from "./ProjectsWorkspace";
+import DemoStudio from "./DemoStudio";
 import SenecaWorkspace from "./SenecaWorkspace";
 import { protectWork } from "./session";
 
@@ -281,6 +282,8 @@ export default function AdminApp() {
       <TagPages open={tagsOpen} onClose={()=>setTagsOpen(false)}/>
       {section === "overview" || section === "analytics" ? (
         <AnalyticsDashboard overview={section === "overview"} onWrite={() => void navigate("writing")} onNavigate={destination => void navigate(destination)} />
+      ) : section === "demos" ? (
+        <DemoStudio />
       ) : section === "website" ? (
         <WebsiteEditor />
       ) : section === "seneca" ? (

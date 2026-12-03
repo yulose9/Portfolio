@@ -49,7 +49,8 @@ export async function tally(kv: KVNamespace, id: string, options: number, fresh 
   const counts: number[] = [];
   for (const { option } of await voteKeys(kv, id)) counts[option] = (counts[option] ?? 0) + 1;
   const all = fit(counts, Math.max(options, counts.length));
-  await kv.put(`c:${id}`, JSON.stringify(all), { expirationTtl: 60 });
+  // No votes, nothing worth caching: a read never costs a write.
+  if (counts.length) await kv.put(`c:${id}`, JSON.stringify(all), { expirationTtl: 60 });
   return fit(all, options);
 }
 

@@ -29,7 +29,7 @@ export const SLASH_ORDER: Record<SlashGroup, string[]> = {
     "page-link",
   ],
   Media: ["image", "voice", "embed", "github"],
-  Advanced: ["table", "data-table", "code", "code-tabs", "chart", "poll", "citation", "heading-icon"],
+  Advanced: ["table", "data-table", "code", "code-tabs", "chart", "product-demo", "poll", "citation", "heading-icon"],
   Inline: ["mention", "date", "emoji", "inline-logo"],
 };
 

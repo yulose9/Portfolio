@@ -1,3 +1,5 @@
+import { cleanDemo } from "./demos";
+
 /** Structured editing data stays private. Markdown is the publication checkpoint. */
 export type EditorNode = {
   type: string;
@@ -39,6 +41,7 @@ const NODES = new Set([
   "fluentEmoji",
   "codeTabs",
   "chart",
+  "productDemo",
   "poll",
   "citation",
 ]);
@@ -90,6 +93,7 @@ export function cleanEditorDocument(
       throw new Error("Unsupported text formatting.");
     if (n.text !== undefined && typeof n.text !== "string")
       throw new Error("Invalid editor text.");
+    if (n.type === "productDemo" && !cleanDemo(n.attrs)) throw new Error("Invalid product demo.");
     if (n.attrs?.blockId != null) {
       const id = n.attrs.blockId;
       if (typeof id !== "string" || !BLOCK_ID.test(id) || ids.has(id))

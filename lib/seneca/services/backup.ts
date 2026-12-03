@@ -62,7 +62,7 @@ export function readBackup(parsed: any): Backup {
   for (const name of Object.keys(data)) {
     if (!COLLECTIONS.includes(name)) throw new Error(`Unknown section "${name}" in the backup.`);
     for (const [id, value] of Object.entries(data[name] || {})) {
-      if (!ID.test(id)) throw new Error(`"${id}" isn't a valid document name.`);
+      if (!ID.test(id) || /^__.*__$/.test(id)) throw new Error(`"${id}" isn't a valid document name.`);
       if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error(`"${name}/${id}" isn't a document.`);
     }
   }

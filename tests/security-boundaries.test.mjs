@@ -114,10 +114,26 @@ test('public polls reject null, arrays and oversized bodies without storage acce
     '../../../cms/blocks': { POLL_ID: /^test$/ }, '../../../cms/server/http': http,
     '../../../cms/server/poll-store': {},
   });
+  const ASSETS = { fetch: async url => { assert.equal(new URL(url).pathname, '/polls.json'); return Response.json(['test']); } };
   for (const [body, status] of [['null', 400], ['[]', 400], ['x'.repeat(1025), 413]]) {
-    const response = await api.onRequestPost({ env: { POLLS: {} }, params: { id: 'test' }, request: new Request('https://site.test/api/polls/test', { method: 'POST', body, headers: { 'Content-Type': 'application/json' } }) });
+    const response = await api.onRequestPost({ env: { POLLS: {}, ASSETS }, params: { id: 'test' }, request: new Request('https://site.test/api/polls/test', { method: 'POST', body, headers: { 'Content-Type': 'application/json' } }) });
     assert.equal(response.status, status);
   }
+});
+
+test('public polls answer only for ids a published post lists, before touching KV', async () => {
+  const http = load('cms/server/http.ts');
+  const api = load('functions/api/polls/[id].ts', {
+    '../../../cms/blocks': { POLL_ID: /^[a-z0-9]{6,32}$/ }, '../../../cms/server/http': http,
+    '../../../cms/server/poll-store': { optionCount: () => 2, tally: () => { throw new Error('KV touched'); } },
+  });
+  const env = { POLLS: new Proxy({}, { get() { throw new Error('KV touched'); } }), ASSETS: { fetch: async () => Response.json(['realpoll1']) } };
+  const get = await api.onRequestGet({ env, params: { id: 'madeup123' }, request: new Request('https://site.test/api/polls/madeup123?options=2') });
+  assert.equal(get.status, 404);
+  const post = await api.onRequestPost({ env, params: { id: 'madeup123' }, request: new Request('https://site.test/api/polls/madeup123', { method: 'POST', body: '{}', headers: { 'Content-Type': 'application/json' } }) });
+  assert.equal(post.status, 404);
+  const noAssets = await api.onRequestGet({ env: { POLLS: {} }, params: { id: 'realpoll1' }, request: new Request('https://site.test/api/polls/realpoll1') });
+  assert.equal(noAssets.status, 404, 'fails closed without the asset list');
 });
 
 test('admin boundary fails closed and verifies audience, identity and write origin', async () => {

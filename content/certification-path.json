@@ -1,0 +1,290 @@
+[
+  {
+    "folder": "aws",
+    "title": "AWS Certified Cloud Practitioner",
+    "role": "Cloud Basics",
+    "level": "Foundational"
+  },
+  {
+    "folder": "aws",
+    "title": "AWS Certified Developer - Associate",
+    "role": "Developer",
+    "level": "Associate"
+  },
+  {
+    "folder": "aws",
+    "title": "AWS Certified Solutions Architect - Associate",
+    "role": "Solutions Architect",
+    "level": "Associate"
+  },
+  {
+    "folder": "aws",
+    "title": "AWS Certified SysOps Administrator - Associate",
+    "role": "Operations",
+    "level": "Associate"
+  },
+  {
+    "folder": "aws",
+    "title": "AWS Certified Solutions Architect - Professional",
+    "role": "Solutions Architect",
+    "level": "Professional"
+  },
+  {
+    "folder": "aws",
+    "title": "AWS Certified DevOps Engineer - Professional",
+    "role": "DevOps",
+    "level": "Professional"
+  },
+  {
+    "folder": "aws",
+    "title": "AWS Certified AI Practitioner",
+    "role": "AI Basics",
+    "level": "Foundational"
+  },
+  {
+    "folder": "aws",
+    "title": "AWS Certified Machine Learning - Specialty",
+    "role": "AI / ML",
+    "level": "Specialty"
+  },
+  {
+    "folder": "aws",
+    "title": "AWS Certified Advanced Networking - Specialty",
+    "role": "Networking",
+    "level": "Specialty"
+  },
+  {
+    "folder": "aws",
+    "title": "AWS Certified Security - Specialty",
+    "role": "Security",
+    "level": "Specialty"
+  },
+  {
+    "folder": "azure",
+    "title": "Microsoft Certified: Azure Fundamentals (AZ-900)",
+    "role": "Cloud Basics",
+    "level": "Foundational"
+  },
+  {
+    "folder": "azure",
+    "title": "Microsoft Certified: Azure Administrator Associate (AZ-104)",
+    "role": "Prerequisite for DevOps",
+    "level": "Associate"
+  },
+  {
+    "folder": "azure",
+    "title": "Microsoft Certified: DevOps Engineer Expert (AZ-400)",
+    "role": "DevOps",
+    "level": "Expert"
+  },
+  {
+    "folder": "linux",
+    "title": "Ubuntu System Administrator Certificate",
+    "role": "System Administration",
+    "level": "Associate"
+  },
+  {
+    "folder": "linux",
+    "title": "Red Hat Certified System Administrator (RHCSA)",
+    "role": "System Administration",
+    "level": "Associate"
+  },
+  {
+    "folder": "linux",
+    "title": "Red Hat Certified Engineer (RHCE)",
+    "role": "System Administration",
+    "level": "Professional"
+  },
+  {
+    "folder": "linux",
+    "title": "Red Hat Certified Specialist in Containers",
+    "role": "Containerization",
+    "level": "Specialty"
+  },
+  {
+    "folder": "linux",
+    "title": "Red Hat Certified Specialist in OpenShift Administration",
+    "role": "Kubernetes / OpenShift",
+    "level": "Specialty"
+  },
+  {
+    "folder": "linux",
+    "title": "Linux Foundation Certified System Administrator (LFCS)",
+    "role": "System Administration",
+    "level": "Associate"
+  },
+  {
+    "folder": "linux",
+    "title": "CompTIA Linux+",
+    "role": "System Administration",
+    "level": "Foundational"
+  },
+  {
+    "folder": "network",
+    "title": "CompTIA Network+",
+    "role": "Networking Basics",
+    "level": "Foundational"
+  },
+  {
+    "folder": "network",
+    "title": "CompTIA Security+",
+    "role": "Security Basics",
+    "level": "Foundational"
+  },
+  {
+    "folder": "network",
+    "title": "Cisco CCNA",
+    "role": "Networking",
+    "level": "Associate"
+  },
+  {
+    "folder": "network",
+    "title": "Cisco CCNP Enterprise",
+    "role": "Networking",
+    "level": "Professional"
+  },
+  {
+    "folder": "github",
+    "title": "GitHub Foundations",
+    "role": "Version Control",
+    "level": "Foundational"
+  },
+  {
+    "folder": "github",
+    "title": "GitHub Copilot",
+    "role": "AI Assistant",
+    "level": "Associate"
+  },
+  {
+    "folder": "github",
+    "title": "GitHub Actions",
+    "role": "CI/CD",
+    "level": "Associate"
+  },
+  {
+    "folder": "github",
+    "title": "GitHub Administration",
+    "role": "Administration",
+    "level": "Associate"
+  },
+  {
+    "folder": "github",
+    "title": "GitHub Advanced Security",
+    "role": "Security",
+    "level": "Associate"
+  },
+  {
+    "folder": "github",
+    "title": "GitHub Agentic AI (beta)",
+    "role": "AI / ML",
+    "level": "Specialty"
+  },
+  {
+    "folder": "gitlab",
+    "title": "GitLab Fundamentals Associate",
+    "role": "Version Control",
+    "level": "Foundational"
+  },
+  {
+    "folder": "gitlab",
+    "title": "GitLab CI/CD Associate",
+    "role": "CI/CD",
+    "level": "Associate"
+  },
+  {
+    "folder": "gitlab",
+    "title": "GitLab Security Associate",
+    "role": "Security",
+    "level": "Associate"
+  },
+  {
+    "folder": "gitlab",
+    "title": "Agile Portfolio Management Associate",
+    "role": "Management",
+    "level": "Associate"
+  },
+  {
+    "folder": "gitlab",
+    "title": "Duo Agent Platform Associate",
+    "role": "AI Assistant",
+    "level": "Associate"
+  },
+  {
+    "folder": "programming",
+    "title": "PCEP™ - Certified Entry-Level Python Programmer",
+    "role": "Python Developer",
+    "level": "Foundational"
+  },
+  {
+    "folder": "programming",
+    "title": "JSE™ - Certified Entry-Level JavaScript Programmer",
+    "role": "JS Developer",
+    "level": "Foundational"
+  },
+  {
+    "folder": "programming",
+    "title": "Oracle Certified Associate - Java SE 8 Programmer",
+    "role": "Java Developer",
+    "level": "Associate"
+  },
+  {
+    "folder": "jenkins",
+    "title": "Certified Jenkins Engineer (CJE)",
+    "role": "CI/CD",
+    "level": "Professional"
+  },
+  {
+    "folder": "jenkins",
+    "title": "CloudBees CI Essentials",
+    "role": "CI/CD",
+    "level": "Foundational"
+  },
+  {
+    "folder": "hashicorp",
+    "title": "Terraform Associate",
+    "role": "Infrastructure as Code",
+    "level": "Associate"
+  },
+  {
+    "folder": "hashicorp",
+    "title": "Terraform Authoring and Operations Professional",
+    "role": "Infrastructure as Code",
+    "level": "Professional"
+  },
+  {
+    "folder": "hashicorp",
+    "title": "Vault Associate",
+    "role": "Security / Secrets",
+    "level": "Associate"
+  },
+  {
+    "folder": "hashicorp",
+    "title": "Vault Operations Professional",
+    "role": "Security / Secrets",
+    "level": "Professional"
+  },
+  {
+    "folder": "hashicorp",
+    "title": "Consul Associate",
+    "role": "Networking / Service Mesh",
+    "level": "Associate"
+  },
+  {
+    "folder": "monitoring",
+    "title": "Prometheus Certified Associate (PCA)",
+    "role": "Observability",
+    "level": "Associate"
+  },
+  {
+    "folder": "monitoring",
+    "title": "Certified Grafana Associate",
+    "role": "Observability",
+    "level": "Associate"
+  },
+  {
+    "folder": "civil",
+    "title": "Civil Service Professional",
+    "role": "Government Service",
+    "level": "Professional"
+  }
+]

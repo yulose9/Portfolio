@@ -1,5 +1,6 @@
 // @ts-nocheck
 "use client";
+import WalkthroughButton from "@/app/components/demos/WalkthroughButton";
 import GoalIcon from "@/components/seneca/GoalIcon";
 import { Fluent } from "@/app/admin/ui/extensions/emoji";
 import clsx from "clsx";
@@ -904,6 +905,8 @@ export default function Growth() {
         title="Growth"
         subtitle="Certification roadmaps, study streaks, and personal telemetry."
       />
+
+      <div className="mb-4"><WalkthroughButton scene="study" /></div>
 
       {/* Hero Progress Card */}
       <div className="px-1 mb-5" data-nav-focus="study-hero">

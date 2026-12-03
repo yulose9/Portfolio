@@ -22,7 +22,7 @@ import { optionCount, remember, results, sha, tally } from "../../../cms/server/
  * never stored raw).
  */
 
-type Env = { POLLS?: KVNamespace };
+type Env = { POLLS?: KVNamespace; ASSETS?: Fetcher };
 
 const PER_MINUTE = 10;
 const YEAR = 31536000;
@@ -41,6 +41,26 @@ const reply = (body: unknown, status = 200, headers: Record<string, string> = {}
     },
   });
 
+/*
+ * Only polls in a published post exist. next.config.js lists their ids in
+ * /polls.json at build time; anything else is a 404 before KV is touched, so
+ * made-up ids can't spend the namespace's daily writes and lists.
+ */
+let known: { ids: Set<string>; at: number } | null = null;
+async function pollExists(env: Env, request: Request, id: string): Promise<boolean> {
+  if (!env.ASSETS) return false;
+  if (!known || Date.now() - known.at > 60_000) {
+    try {
+      const r = await env.ASSETS.fetch(new URL("/polls.json", request.url));
+      const list: unknown = r.ok ? await r.json() : [];
+      known = { ids: new Set(Array.isArray(list) ? list.filter((x): x is string => typeof x === "string") : []), at: Date.now() };
+    } catch {
+      return false;
+    }
+  }
+  return known.ids.has(id);
+}
+
 /** The cookie: "<option>.<voter hash>" (older cookies hold just the option). */
 function fromCookie(request: Request, id: string): { option: number; hash: string | null } | null {
   const m = new RegExp(`(?:^|;\\s*)poll_${id}=(\\d{1,2})(?:\\.([0-9a-f]{32}))?`).exec(request.headers.get("Cookie") ?? "");
@@ -54,6 +74,7 @@ export const onRequestGet: PagesFunction<Env, "id"> = async ({ env, params, requ
   const id = String(params.id);
   if (!POLL_ID.test(id)) return reply({ error: "Unknown poll." }, 404);
   if (!env.POLLS) return reply({ error: "Polls aren't set up on this deployment." }, 503);
+  if (!(await pollExists(env, request, id))) return reply({ error: "Unknown poll." }, 404);
   const options = optionCount(new URL(request.url).searchParams.get("options")) ?? 2;
   const mine = fromCookie(request, id)?.option ?? null;
   return reply(results(await tally(env.POLLS, id, options), mine !== null && mine < options ? mine : null));
@@ -63,6 +84,7 @@ export const onRequestGet: PagesFunction<Env, "id"> = async ({ env, params, requ
 async function writeRequest(env: Env, id: string, request: Request) {
   if (!POLL_ID.test(id)) return reply({ error: "Unknown poll." }, 404);
   if (!env.POLLS) return reply({ error: "Polls aren't set up on this deployment." }, 503);
+  if (!(await pollExists(env, request, id))) return reply({ error: "Unknown poll." }, 404);
   const kv = env.POLLS;
 
   // Votes come from the article page itself.

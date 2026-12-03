@@ -18,6 +18,9 @@ type PagesContext = { request: Request };
 const AUTH_HOST = "seneca-web.firebaseapp.com";
 const ALLOWED_METHODS = new Set(["GET", "HEAD", "POST"]);
 const ALLOWED_PREFIXES = ["/__/auth/", "/__/firebase/"];
+// Only what the helper pages need crosses to Google. Cookies, Access
+// assertions and Cloudflare's own headers stay on this side.
+const FORWARDED_HEADERS = ["accept", "accept-language", "content-type", "user-agent", "origin", "referer"];
 
 export async function onRequest({ request }: PagesContext): Promise<Response> {
   const url = new URL(request.url);
@@ -28,9 +31,11 @@ export async function onRequest({ request }: PagesContext): Promise<Response> {
     return new Response("Method not allowed", { status: 405 });
   }
 
-  const headers = new Headers(request.headers);
-  headers.delete("cookie");
-  headers.set("host", AUTH_HOST);
+  const headers = new Headers();
+  for (const name of FORWARDED_HEADERS) {
+    const value = request.headers.get(name);
+    if (value) headers.set(name, value);
+  }
 
   const upstream = await fetch(`https://${AUTH_HOST}${url.pathname}${url.search}`, {
     method: request.method,
@@ -41,6 +46,8 @@ export async function onRequest({ request }: PagesContext): Promise<Response> {
   });
 
   const response = new Response(upstream.body, upstream);
+  // Nothing upstream may set a cookie on this domain.
+  response.headers.delete("set-cookie");
   response.headers.set("x-robots-tag", "noindex");
   return response;
 }

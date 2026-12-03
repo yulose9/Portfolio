@@ -10,8 +10,8 @@ import { useEffect, useRef, useSyncExternalStore } from "react";
  * they always name things the same way.
  */
 
-export type Destination = "overview" | "analytics" | "writing" | "projects" | "website" | "seneca";
-export const DESTINATIONS: readonly Destination[] = ["overview", "analytics", "writing", "projects", "website", "seneca"];
+export type Destination = "overview" | "analytics" | "writing" | "projects" | "website" | "seneca" | "demos";
+export const DESTINATIONS: readonly Destination[] = ["overview", "analytics", "writing", "projects", "website", "seneca", "demos"];
 export const DESTINATION_LABEL: Record<Destination, string> = {
   overview: "Overview",
   analytics: "Analytics",
@@ -19,6 +19,7 @@ export const DESTINATION_LABEL: Record<Destination, string> = {
   projects: "Projects",
   website: "Website",
   seneca: "Seneca",
+  demos: "Demo Studio",
 };
 
 export const WRITING_VIEWS = [
