@@ -55,7 +55,7 @@ export default function DemoPlayer({ scene, caption = "", theme = "auto" }: Demo
   const replay = () => { setReady(false); setError(false); setEnded(false); setRevision(v => v + 1); setPlaying(!reduced); };
   return <figure ref={host} className="product-demo" aria-label={metadata.title}>
     <div className="demo-viewport">
-      <iframe key={`${scene}-${revision}`} ref={frame} src={`/demos/${scene}/`} title={`${metadata.title} — sample demonstration`} loading="lazy" tabIndex={-1} onError={() => setError(true)} />
+      <iframe key={`${scene}-${revision}`} ref={frame} src={`/demos/${scene}`} title={`${metadata.title} — sample demonstration`} loading="lazy" tabIndex={-1} onError={() => setError(true)} />
     </div>
     <div className="demo-transport">
       <div className="demo-transport-buttons">

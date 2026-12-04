@@ -3,6 +3,30 @@
 import Color from "@tiptap/extension-color";
 import Highlight from "@tiptap/extension-highlight";
 import Image from "@tiptap/extension-image";
+import { showPrivateImage } from "@/lib/seneca/services/privateImages";
+
+// Shows private Seneca photos through the signed-in session; the saved src
+// stays the token-free URL.
+const PrivateImage = Image.extend({
+  addNodeView() {
+    return ({ node, HTMLAttributes }) => {
+      const img = document.createElement("img");
+      const paint = (attrs) => {
+        for (const [key, value] of Object.entries(attrs)) if (key !== "src" && value != null) img.setAttribute(key, String(value));
+        showPrivateImage(img, attrs.src);
+      };
+      paint(HTMLAttributes);
+      return {
+        dom: img,
+        update: (next) => {
+          if (next.type !== node.type) return false;
+          paint(next.attrs);
+          return true;
+        },
+      };
+    };
+  },
+});
 import Link from "@tiptap/extension-link";
 import Placeholder from "@tiptap/extension-placeholder";
 import Subscript from "@tiptap/extension-subscript";
@@ -155,7 +179,7 @@ const RichTextEditor = forwardRef(function RichTextEditor(
       }),
       Underline, // StarterKit doesn't include underline by default
       Typography,
-      Image.configure({ inline: true }),
+      PrivateImage.configure({ inline: true }),
       Link.configure({ openOnClick: false }), // Using enhanced Link
       Youtube.configure({ controls: true }),
       Highlight.configure({ multicolor: true }),

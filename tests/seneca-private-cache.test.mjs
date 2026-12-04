@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { switchPrivateCache, CACHE_OWNER } from '../lib/seneca/utils/privateCache.ts';
+import { switchPrivateCache, clearPrivateCache, CACHE_OWNER } from '../lib/seneca/utils/privateCache.ts';
 function store(initial={}) { const data=new Map(Object.entries(initial));return {get length(){return data.size},key:i=>[...data.keys()][i]??null,getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k)}; }
 test('local sessions retain legacy data; signing in does not import it',()=>{
  const s=store({wealth_assets:'local money',theme:'dark'});
@@ -32,4 +32,10 @@ test('interrupted cache restoration keeps the source archive intact on retry',()
  assert.throws(()=>switchPrivateCache(s,'bob'));
  fail=false;switchPrivateCache(s,'bob');assert.equal(s.getItem('wealth_assets'),'bob money');
  switchPrivateCache(s,'alice');assert.equal(s.getItem('wealth_assets'),'alice money');
+});
+test('removing Seneca from a device clears every account archive and keeps unrelated settings',()=>{
+ const s=store({[CACHE_OWNER]:'user:alice',theme:'dark',journal_entries:'alice journal'});
+ switchPrivateCache(s,'bob');s.setItem('wealth_assets','bob money');
+ assert.ok(clearPrivateCache(s)>=3);
+ assert.deepEqual([...Array(s.length).keys()].map(i=>s.key(i)),['theme']);
 });

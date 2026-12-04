@@ -93,10 +93,10 @@ test('uploads fail closed on decoding errors and session changes', async () => {
       return jpeg;
     } }, './firebase': { auth, storage: {} },
     'firebase/storage': {
-      ref: (_, path) => { assert.match(path, /^users\/owner-a\/uploads\/[\w-]+\.jpg$/); return path; },
+      ref: (_, path) => { assert.match(path, /^users\/owner-a\/uploads\/[\w-]+\.jpg$/); return { fullPath: path }; },
       uploadBytes: async (ref, _, metadata) => { writes++; assert.equal(metadata.cacheControl, 'private, no-store'); return { ref }; },
-      getDownloadURL: async () => 'https://storage.test/result',
     },
+    './privateImages': { privateImageUrl: path => `private:${path}` },
   }).storageService;
   const file = { type: 'image/jpeg', size: 100, name: 'private-person.jpg' };
   await assert.rejects(service.uploadImage(file), /decode failed/);
@@ -104,8 +104,24 @@ test('uploads fail closed on decoding errors and session changes', async () => {
   await assert.rejects(service.uploadImage(file), /session changed/);
   assert.equal(writes, 0);
   auth.currentUser = { uid: 'owner-a' }; mode = 'success';
-  assert.equal(await service.uploadImage(file), 'https://storage.test/result');
+  // A token-free reference, never a bearer download URL.
+  assert.match(await service.uploadImage(file), /^private:users\/owner-a\/uploads\/[\w-]+\.jpg$/);
   assert.equal(writes, 1);
+});
+
+test('private photo URLs carry no token and only name owner uploads in this bucket', () => {
+  const images = load('lib/seneca/services/privateImages.ts', {
+    'firebase/storage': { getBlob: async () => { throw new Error('not called'); }, ref: () => null },
+    './firebase': { storage: {}, getEnv: () => 'bucket.test' },
+  });
+  const path = 'users/OzpOc6RETNUYzEKBltdJTLlbVko2/uploads/abc-123.jpg';
+  const url = images.privateImageUrl(path);
+  assert.doesNotMatch(url, /token=/);
+  assert.equal(images.privateImagePath(url), path);
+  assert.equal(images.privateImagePath(`${url}&token=abc`), null);
+  assert.equal(images.privateImagePath(url.replace('bucket.test', 'other.test')), null);
+  assert.equal(images.privateImagePath(images.privateImageUrl('users/x/../../secret.jpg')), null);
+  assert.equal(images.privateImagePath('https://example.com/a.jpg'), null);
 });
 
 test('public polls reject null, arrays and oversized bodies without storage access', async () => {

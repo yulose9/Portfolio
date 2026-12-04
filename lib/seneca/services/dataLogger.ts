@@ -12,6 +12,9 @@
  *   hydrated from the server.
  * - Writes are diffed against the last known server state (stableEqual).
  * - Writes use `mergeFields` with `FieldPath`.
+ * - Each queued field remembers what it was edited from, so a save that
+ *   meets newer server data merges both (mergeThreeWay) instead of the
+ *   last device to save erasing the other's additions.
  * - Unsynced local edits are tracked as "dirty" in localStorage.
  * - Pending writes are flushed on pagehide / tab hide and before logout.
  */
@@ -22,6 +25,7 @@ import { doc, FieldPath, onSnapshot, setDoc, runTransaction, type DocumentRefere
 import { auth, db } from "./firebase";
 import { getPhDateKey } from "../utils/timeUtils";
 import { isEqual } from "../utils/stableEqual";
+import { isMergeable, mergeThreeWay } from "../utils/mergeThreeWay";
 import { switchPrivateCache } from "../utils/privateCache";
 
 const STORAGE_KEY = "seneca_daily_logs";
@@ -92,6 +96,8 @@ interface DocEntry {
   hydrated: boolean;
   waiters: Array<(entry: DocEntry) => void>;
   pending: Record<string, any> | null;
+  /** Per pending field: its value when this device started editing it. */
+  bases: Map<string, any> | null;
   timer: any;
   inflight: number;
 }
@@ -119,6 +125,7 @@ const getEntry = (segments: string[]): DocEntry => {
       hydrated: false,
       waiters: [],
       pending: null,
+      bases: null,
       timer: null,
       inflight: 0,
     };
@@ -244,6 +251,12 @@ const getAtPath = (obj: any, path: string) =>
 
 const queueWrite = (segments: string[], fields: Record<string, any>, delay: number) => {
   const entry = getEntry(segments);
+  if (entry.hydrated) {
+    entry.bases ??= new Map();
+    for (const path of Object.keys(fields)) {
+      if (!(entry.pending && path in entry.pending) && !entry.bases.has(path)) entry.bases.set(path, getAtPath(entry.data, path));
+    }
+  }
   entry.pending = { ...(entry.pending || {}), ...fields };
   setDirty(entry.key, true);
   clearTimeout(entry.lingerTimer);
@@ -262,47 +275,79 @@ const flush = async (entry: DocEntry) => {
   if (!entry.pending || !entry.hydrated || !entry.ref) return;
   if (auth.currentUser?.uid !== entry.uid) {
     entry.pending = null;
+    entry.bases = null;
     return;
   }
 
   const pending = entry.pending;
+  const bases = entry.bases;
   entry.pending = null;
+  entry.bases = null;
 
-  const changed: Record<string, any> = {};
-  Object.entries(pending).forEach(([path, value]) => {
-    if (!isEqual(getAtPath(entry.data, path), value)) changed[path] = value;
-  });
-  const paths = Object.keys(changed);
+  // What to write, given the server's current copy of this document.
+  const plan = (serverDoc: any) => {
+    const changed: Record<string, any> = {};
+    Object.entries(pending).forEach(([path, value]) => {
+      const server = getAtPath(serverDoc, path);
+      const next = bases?.has(path) ? mergeThreeWay(bases.get(path), value, server) : value;
+      if (!isEqual(server, next)) changed[path] = next;
+    });
+    const paths = Object.keys(changed);
+    if (!paths.length) return null;
+    const payload: Record<string, any> = {};
+    paths.forEach((path) => {
+      const parts = path.split(".");
+      let node = payload;
+      parts.slice(0, -1).forEach((p) => {
+        node[p] = node[p] || {};
+        node = node[p];
+      });
+      node[parts[parts.length - 1]] = changed[path];
+    });
+    const extras =
+      entry.segments[0] === "daily_logs"
+        ? { timestamp_updated: new Date().toISOString(), date: entry.segments[1], user_id: entry.uid }
+        : { lastUpdated: new Date().toISOString() };
+    Object.assign(payload, extras);
+    const mergeFields = [...paths, ...Object.keys(extras)].map((p) => new FieldPath(...p.split(".")));
+    return { payload, mergeFields };
+  };
 
-  if (paths.length === 0) {
+  const local = plan(entry.data);
+  if (!local) {
     if (entry.inflight === 0) setDirty(entry.key, false);
     if (entry.meta) notify(entry, { ...entry.meta, replay: true });
     return;
   }
 
-  const payload: Record<string, any> = {};
-  paths.forEach((path) => {
-    const parts = path.split(".");
-    let node = payload;
-    parts.slice(0, -1).forEach((p) => {
-      node[p] = node[p] || {};
-      node = node[p];
-    });
-    node[parts[parts.length - 1]] = changed[path];
-  });
-  const extras =
-    entry.segments[0] === "daily_logs"
-      ? { timestamp_updated: new Date().toISOString(), date: entry.segments[1], user_id: entry.uid }
-      : { lastUpdated: new Date().toISOString() };
-  Object.assign(payload, extras);
+  // A list or map another device may be editing too: online, read the latest
+  // copy and merge inside a transaction, so two saves in the same moment both
+  // keep their additions. Offline, a transaction can't run; the queued write
+  // goes out on reconnect, merged against whatever this device last saw.
+  const contested = !!bases && [...bases.keys()].some((path) => path in pending && isMergeable(pending[path]));
+  const online = typeof navigator === "undefined" || navigator.onLine !== false;
 
   entry.inflight += 1;
   try {
-    const mergeFields = [...paths, ...Object.keys(extras)].map((p) => new FieldPath(...p.split(".")));
-    await setDoc(entry.ref, payload, { mergeFields });
+    if (contested && online) {
+      const ref = entry.ref;
+      await runTransaction(db, async (transaction) => {
+        const snapshot = await transaction.get(ref);
+        const write = plan(snapshot.exists() ? snapshot.data() : null);
+        if (write) transaction.set(ref, write.payload, { mergeFields: write.mergeFields });
+      });
+    } else {
+      await setDoc(entry.ref, local.payload, { mergeFields: local.mergeFields });
+    }
   } catch (error) {
     console.error(`Firestore write failed (${entry.key}):`, error);
-    if (entry.uid === auth.currentUser?.uid) entry.pending = { ...changed, ...(entry.pending || {}) };
+    if (entry.uid === auth.currentUser?.uid) {
+      entry.pending = { ...pending, ...(entry.pending || {}) };
+      bases?.forEach((base, path) => {
+        entry.bases ??= new Map();
+        if (!entry.bases.has(path)) entry.bases.set(path, base);
+      });
+    }
   } finally {
     entry.inflight -= 1;
   }
@@ -313,6 +358,9 @@ const flush = async (entry: DocEntry) => {
     if (entry.subscribers.size === 0) scheduleLinger(entry);
   }
 };
+
+/** Documents with edits this device has not confirmed with the server. */
+export const unsyncedDocumentCount = () => Object.keys(readDirty()).length;
 
 /** Flush every pending write now (pagehide, logout). */
 export const flushPendingWrites = () =>
@@ -335,7 +383,7 @@ export function preparePrivateSession(uid: string | null) {
   const changed = switchPrivateCache(localStorage, uid);
   if (changed || (sessionUid !== undefined && sessionUid !== uid)) {
     sessionGeneration++;
-    _docs.forEach(entry => { clearTimeout(entry.timer); detach(entry); entry.pending=null; entry.ref=null; entry.uid=null; entry.subscribers.clear(); entry.waiters.splice(0).forEach(resolve=>resolve(entry)); });
+    _docs.forEach(entry => { clearTimeout(entry.timer); detach(entry); entry.pending=null; entry.bases=null; entry.ref=null; entry.uid=null; entry.subscribers.clear(); entry.waiters.splice(0).forEach(resolve=>resolve(entry)); });
     _docs.clear();
     resetCallbacks.forEach(reset => reset());
   }

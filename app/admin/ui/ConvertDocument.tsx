@@ -14,6 +14,11 @@ export type ConvertedDocument = {
   researchCount: number;
   replayed: boolean;
   notices: string[];
+  /** Root plus copied child pages; absent on copies made before subtree support. */
+  pageCount?: number;
+  pollCount?: number;
+  linkCount?: number;
+  skippedCount?: number;
 };
 export type ConvertDocumentProps = {
   open: boolean;
@@ -35,6 +40,18 @@ export type ConvertDocumentProps = {
  * mounted. onConverted may refresh the target list; do not replace the source doc
  * in the existing editor. The success link uses the explicit destination workspace.
  */
+function copiedSummary(result: ConvertedDocument) {
+  const children = (result.pageCount ?? 1) - 1;
+  const parts = [
+    children ? `${children} child ${children === 1 ? "page" : "pages"}` : null,
+    `${result.revisionCount} saved ${result.revisionCount === 1 ? "revision" : "revisions"}`,
+    `${result.researchCount ?? 0} research ${(result.researchCount ?? 0) === 1 ? "item" : "items"}`,
+    result.pollCount ? `${result.pollCount} ${result.pollCount === 1 ? "poll" : "polls"} reset to zero votes` : null,
+    result.linkCount ? `${result.linkCount} ${result.linkCount === 1 ? "link" : "links"} changed to public URLs` : null,
+  ].filter(Boolean);
+  return `Copied ${parts.join(", ")}.`;
+}
+
 export default function ConvertDocument(props: ConvertDocumentProps) {
   return <ConversionDialog key={`${props.sourceWorkspace}:${props.doc.id}`} {...props} />;
 }
@@ -85,11 +102,11 @@ function ConversionDialog({ open, onClose, doc, sourceWorkspace, beforeConvert, 
   return <Sheet open={open} onClose={onClose} title={`Copy to ${target}`} variant="center" dismissible={!busy}
     description="Create an unpublished copy in the other workspace.">
     <p><strong>The source and its live URL remain unchanged.</strong> Its publishing schedule and incoming links also stay with the source.</p>
-    <p>The copy keeps supported content, editor data, metadata, saved revisions, and linked research notes and excerpts. Project details are retained even in Writing. Uploaded media keeps its existing URLs.</p>
-    <p className="field-help">The copy starts at the top level, without a URL or schedule. Folder placement and editor undo history are not copied. Pages with children, unsafe references, saved collection membership, or polls are blocked with an explanation.</p>
+    <p>The copy keeps supported content, editor data, metadata, saved revisions, and linked research notes and excerpts. Child pages are copied too, with their nesting and order. Project details are retained even in Writing. Uploaded media keeps its existing URLs.</p>
+    <p className="field-help">The copy starts at the top level, without a URL or schedule, and joins a {target} folder with the same name if there is one. Polls get new IDs and start with zero votes. Links to copied pages point to the copies; links to other published pages use their public URL. Trashed child pages, saved collections, and editor undo history are not copied. Links to private pages or unfinished uploads stop the copy with an explanation.</p>
     {error ? <p role="alert">{error}</p> : null}
     {result ? <>
-      <p role="status">Copy saved in {target}. {result.revisionCount} saved revisions and {result.researchCount ?? 0} research items copied.</p>
+      <p role="status">Copy saved in {target}. {copiedSummary(result)}</p>
       <ul>{result.notices.map(notice => <li key={notice}>{notice}</li>)}</ul>
       <a className="admin-button admin-button-primary" href={`/admin?${new URLSearchParams({ section: result.targetWorkspace, post: result.post.id })}`}>Open copied draft</a>
       {doc.updatedAt !== result.source.base && <button type="button" className="admin-button" onClick={() => { attempt.current = null; setHasAttempt(false); setResult(null); }}>Copy latest edits</button>}

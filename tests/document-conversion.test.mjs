@@ -10,6 +10,7 @@ class Bucket {
   async put(key, value, options = {}) {
     this.beforePut?.(key, value);
     if (options.onlyIf?.etagDoesNotMatch === "*" && this.records.has(key)) return null;
+    if (options.onlyIf?.etagMatches !== undefined && this.records.get(key)?.etag !== options.onlyIf.etagMatches) return null;
     const text = String(value), etag = `etag-${++this.serial}`;
     this.records.set(key, { text, etag, metadata: options.customMetadata ?? {} });
     return { key, etag };
@@ -100,15 +101,15 @@ test("a saved destination is never overwritten by a retry", async t => {
   await assert.rejects(convertDocument(env, input()), error => error.code === "destination_conflict");
 });
 
-test("unsupported children, private references and polls fail before destination writes", async t => {
+test("private references and pending media fail before destination writes", async t => {
   const { env, bucket } = await setup(t);
-  await bucket.put("drafts/mnopqrstuvwx/current.json", JSON.stringify(draft({ id: "mnopqrstuvwx", parentId: "abcdefghijkl" })));
-  await assert.rejects(convertDocument(env, input()), error => error.code === "subtree_unsupported");
-  bucket.records.delete("drafts/mnopqrstuvwx/current.json");
-  for (const body of ["[Private](#page=mnopqrstuvwx)", '<div data-poll="live">Poll</div>', "[Pending media: file.png]"]) {
+  await bucket.put("drafts/mnopqrstuvwx/current.json", JSON.stringify(draft({ id: "mnopqrstuvwx", title: "Private notes", status: "draft", liveSlug: null })));
+  for (const body of ["[Private](#page=mnopqrstuvwx)", "[Pending media: file.png]", "<div data-poll='odd'>Poll</div>", "[Encoded](%23page=mnopqrstuvwx)"]) {
     await bucket.put("drafts/abcdefghijkl/current.json", JSON.stringify(draft({ body })));
     await assert.rejects(convertDocument(env, input()), error => ["unsafe_reference", "unsafe_media"].includes(error.code));
   }
+  await bucket.put("drafts/abcdefghijkl/current.json", JSON.stringify(draft({ body: "[Private](#page=mnopqrstuvwx)" })));
+  await assert.rejects(convertDocument(env, input()), error => error.code === "unsafe_reference" && error.message.includes('"Private notes"'));
   assert.equal([...bucket.records.keys()].some(key => key.startsWith("workspaces/projects/")), false);
 });
 
@@ -178,11 +179,222 @@ test('research changed during staging prevents visibility without deleting sourc
   assert.equal((await (await bucket.get('research/review-note-1.json')).json()).body, 'New review');
 });
 
-test('cross-page research and collection membership still fail before destination writes', async t => {
-  for (const item of [note({ body: '[Other](#page=mnopqrstuvwx)' }), note({ kind: 'collection', rules: { include: ['abcdefghijkl', 'mnopqrstuvwx'] } })]) {
+test('cross-page private research links fail; collection membership is reported, not copied', async t => {
+  {
     const { env, bucket } = await setup(t);
-    await bucket.put(`research/${item.id}.json`, JSON.stringify(item));
-    await assert.rejects(convertDocument(env, input()), error => ['unsafe_reference', 'linked_collection'].includes(error.code));
+    await bucket.put('research/review-note-1.json', JSON.stringify(note({ body: '[Other](#page=mnopqrstuvwx)' })));
+    await assert.rejects(convertDocument(env, input()), error => error.code === 'unsafe_reference');
     assert.equal([...bucket.records.keys()].some(key => key.startsWith('workspaces/projects/')), false);
   }
+  const { env, bucket } = await setup(t);
+  const collection = note({ id: 'collection-12345', kind: 'collection', title: 'Best work', pageId: undefined, rules: { include: ['abcdefghijkl', 'mnopqrstuvwx'] } });
+  await bucket.put(`research/${collection.id}.json`, JSON.stringify(collection));
+  const before = bucket.records.get(`research/${collection.id}.json`).text;
+  const result = await convertDocument(env, input());
+  assert.equal(result.researchCount, 0);
+  assert.ok(result.notices.some(n => n.includes('"Best work"')));
+  assert.equal(bucket.records.get(`research/${collection.id}.json`).text, before);
+  assert.equal([...bucket.records.keys()].some(k => k.startsWith('workspaces/projects/research/')), false);
+});
+
+/* ── v2: subtrees, references, polls, folders ─────────────────────────── */
+
+const ROOT = "abcdefghijkl";
+const page = (id, extra = {}) => draft({ id, title: `Page ${id.slice(0, 4)}`, slug: "", status: "draft", liveSlug: null, publishedAt: null, redirectFrom: [], ...extra });
+const targetDrafts = bucket => [...bucket.records.keys()].filter(k => /^workspaces\/projects\/drafts\/[a-z0-9]+\/current\.json$/.test(k))
+  .map(k => JSON.parse(bucket.records.get(k).text));
+const snapshot = bucket => new Map([...bucket.records].filter(([k]) => !k.startsWith("workspaces/projects/")).map(([k, r]) => [k, r.text]));
+const live = (id, slug, extra = "") => `---\nid: ${JSON.stringify(id)}\ntitle: "Public page"\nslug: ${JSON.stringify(slug)}\npublishedAt: ${JSON.stringify(at)}\n${extra}---\n\nPublic body.\n`;
+/** GitHub stand-in: one published Writing page. */
+function publish(t, files) {
+  globalThis.fetch.mock?.restore();
+  t.mock.method(globalThis, "fetch", async url => {
+    const path = decodeURIComponent(new URL(String(url)).pathname).replace(/^\/repos\/test\/repo\/contents\//, "");
+    if (Object.hasOwn(files, path)) return Response.json(Object.keys(files[path]).map(name => ({ name, path: `${path}/${name}`, type: "file" })));
+    const dir = path.slice(0, path.lastIndexOf("/")), name = path.slice(path.lastIndexOf("/") + 1);
+    if (files[dir]?.[name]) return Response.json({ content: Buffer.from(files[dir][name]).toString("base64") });
+    return Response.json([]);
+  });
+}
+const doc = (body, content) => ({ version: 1, markdown: body, doc: { type: "doc", content } });
+
+/**
+ * root ── A ── G
+ *      ├─ B
+ *      ├─ C
+ *      ├─ F (hierarchy override; stored parentId is null)
+ *      └─ D (trashed) ── E
+ * Source order override for root: C, A, F, B.
+ */
+async function tree(t) {
+  const ctx = await setup(t, page(ROOT, { title: "Root" }));
+  const { bucket } = ctx;
+  const ids = { A: "aaaaaaaaaaaa", B: "bbbbbbbbbbbb", C: "cccccccccccc", D: "dddddddddddd", E: "eeeeeeeeeeee", F: "ffffffffffff", G: "gggggggggggg" };
+  const put = p => bucket.put(`drafts/${p.id}/current.json`, JSON.stringify(p));
+  await put(page(ids.A, { title: "A", parentId: ROOT, createdAt: "2026-01-01T00:00:00.000Z" }));
+  await put(page(ids.B, { title: "B", parentId: ROOT, createdAt: "2026-01-02T00:00:00.000Z" }));
+  await put(page(ids.C, { title: "C", parentId: ROOT, createdAt: "2026-01-03T00:00:00.000Z" }));
+  await put(page(ids.D, { title: "D", parentId: ROOT, trashedAt: at }));
+  await put(page(ids.E, { title: "E", parentId: ids.D }));
+  await put(page(ids.F, { title: "F", parentId: null }));
+  await put(page(ids.G, { title: "G", parentId: ids.A, body: "[Up](#page=abcdefghijkl)" }));
+  await bucket.put(`drafts/${ids.G}/rev/${at}.json`, JSON.stringify(page(ids.G, { title: "G", parentId: ids.A, body: "Older" })), { customMetadata: { label: "Saved" } });
+  await bucket.put("meta/page-hierarchy.json", JSON.stringify({ version: 1, parents: { [ids.F]: ROOT }, orders: { [ROOT]: [ids.C, ids.A, ids.D, ids.F, ids.B] } }));
+  return { ...ctx, ids };
+}
+
+test("subtree copy keeps nesting, order and history, skips trashed branches, and leaves the source untouched", async t => {
+  const { env, bucket, ids } = await tree(t);
+  const before = snapshot(bucket);
+  const result = await convertDocument(env, input());
+  assert.equal(result.pageCount, 6);
+  assert.equal(result.skippedCount, 2);
+  assert.equal(result.revisionCount, 1);
+  assert.ok(result.notices.some(n => n.includes("5 child pages")));
+  assert.ok(result.notices.some(n => n.includes("2 trashed child pages")));
+  const copies = targetDrafts(bucket);
+  assert.equal(copies.length, 6);
+  const byTitle = Object.fromEntries(copies.map(c => [c.title, c]));
+  assert.equal(byTitle.Root.id, result.post.id);
+  assert.equal(byTitle.Root.parentId, null);
+  for (const title of ["A", "B", "C", "F"]) assert.equal(byTitle[title].parentId, result.post.id);
+  assert.equal(byTitle.G.parentId, byTitle.A.id);
+  assert.equal(byTitle.D, undefined); assert.equal(byTitle.E, undefined);
+  for (const c of copies) { assert.equal(c.status, "draft"); assert.notEqual(c.id, ids[c.title]); assert.equal(c.creationRequestId, result.post.creationRequestId); }
+  // Internal references point at the copies.
+  assert.equal(byTitle.G.body, `[Up](#page=${result.post.id})`);
+  const history = JSON.parse(bucket.records.get(`workspaces/projects/drafts/${byTitle.G.id}/rev/${at}.json`).text);
+  assert.equal(history.body, "Older"); assert.equal(history.parentId, byTitle.A.id);
+  // Destination order matches the source without any hierarchy write.
+  const { siblingIds } = await import("../cms/page-order.ts");
+  assert.deepEqual(siblingIds(copies, result.post.id).map(id => copies.find(c => c.id === id).title), ["C", "A", "F", "B"]);
+  assert.equal(bucket.records.has("workspaces/projects/meta/page-hierarchy.json"), false);
+  assert.deepEqual(snapshot(bucket), before);
+  assert.equal((await convertDocument(env, input())).replayed, true);
+  assert.equal(targetDrafts(bucket).length, 6);
+});
+
+test("an interrupted subtree reveal shows no root; a retry finishes the same plan even after a source edit", async t => {
+  const { env, bucket } = await tree(t);
+  let reveals = 0;
+  bucket.beforePut = (key) => {
+    if (/^workspaces\/projects\/drafts\/.+\/current.json$/.test(key) && ++reveals === 3) throw new Error("Network lost");
+  };
+  await assert.rejects(convertDocument(env, input()), error => error.code === "copy_incomplete");
+  const partial = targetDrafts(bucket);
+  assert.equal(partial.length, 2);
+  assert.ok(partial.every(p => p.parentId !== null), "the root is never visible before its children");
+  // A save after the reveal started does not strand the half-visible tree.
+  const current = JSON.parse(bucket.records.get(`drafts/${ROOT}/current.json`).text);
+  await bucket.put(`drafts/${ROOT}/current.json`, JSON.stringify({ ...current, body: "Edited later" }));
+  bucket.beforePut = undefined;
+  const finished = await convertDocument(env, input());
+  assert.equal(finished.replayed, false);
+  assert.equal(finished.post.body, "Some words.");
+  assert.equal(targetDrafts(bucket).length, 6);
+  assert.equal(new Set(targetDrafts(bucket).map(d => d.id)).size, 6);
+});
+
+test("an interruption before the reveal keeps the copy hidden and a source change blocks it", async t => {
+  const { env, bucket } = await tree(t);
+  bucket.beforePut = key => { if (key.endsWith("/reveal.json")) throw new Error("Disconnected"); };
+  await assert.rejects(convertDocument(env, input()), error => error.code === "copy_incomplete");
+  assert.equal(targetDrafts(bucket).length, 0);
+  bucket.beforePut = undefined;
+  await bucket.put("drafts/bbbbbbbbbbbb/current.json", JSON.stringify(page("bbbbbbbbbbbb", { title: "B renamed", parentId: ROOT })));
+  await assert.rejects(convertDocument(env, input()), error => error.code === "source_changed");
+  assert.equal(targetDrafts(bucket).length, 0);
+});
+
+test("concurrent requests for one saved subtree produce exactly one copy", async t => {
+  const { env, bucket } = await tree(t);
+  const results = await Promise.all([convertDocument(env, input()), convertDocument(env, input()), convertDocument(env, input())]);
+  assert.equal(new Set(results.map(r => r.post.id)).size, 1);
+  assert.equal(results.filter(r => !r.replayed).length <= 1, true);
+  assert.equal(targetDrafts(bucket).length, 6);
+});
+
+test("references inside the copy are remapped; published outside pages become public URLs", async t => {
+  const child = "mnopqrstuvwx", outside = "pubpubpubpub";
+  const body = `[@Child](#page=${child}) and [@Essay](#page=${outside})`;
+  const source = page(ROOT, { title: "Root", body, editorDocument: doc(body, [{ type: "paragraph", content: [
+    { type: "mention", attrs: { kind: "page", id: child, label: "Child" } }, { type: "text", text: " and " },
+    { type: "mention", attrs: { kind: "page", id: outside, label: "Essay" } },
+  ] }]) });
+  const { env, bucket } = await setup(t, source);
+  await bucket.put(`drafts/${child}/current.json`, JSON.stringify(page(child, { title: "Child", parentId: ROOT })));
+  publish(t, { "content/writing": { "essay.md": live(outside, "essay") } });
+  const before = snapshot(bucket);
+  const result = await convertDocument(env, input());
+  const copyChild = targetDrafts(bucket).find(d => d.title === "Child");
+  assert.equal(result.post.body, `[@Child](#page=${copyChild.id}) and [@Essay](/writing/essay)`);
+  assert.equal(result.post.editorDocument.markdown, result.post.body);
+  const [first, , last] = result.post.editorDocument.doc.content[0].content;
+  assert.deepEqual(first.attrs, { kind: "page", id: copyChild.id, label: "Child" });
+  assert.deepEqual(last, { type: "text", text: "@Essay", marks: [{ type: "link", attrs: { href: "/writing/essay" } }] });
+  assert.equal(result.linkCount, 1);
+  assert.deepEqual(snapshot(bucket), before);
+});
+
+test("an outside page that is private or unknown still blocks, naming it", async t => {
+  const body = "[Draft](#page=pubpubpubpub) and [Gone](#page=zzzzzzzzzzzz)";
+  const { env, bucket } = await setup(t, page(ROOT, { body }));
+  await bucket.put("drafts/pubpubpubpub/current.json", JSON.stringify(page("pubpubpubpub", { title: "Unreleased essay" })));
+  await assert.rejects(convertDocument(env, input()), error => error.code === "unsafe_reference" &&
+    error.message.includes('"Unreleased essay"') && error.message.includes("zzzzzzzzzzzz"));
+  assert.equal([...bucket.records.keys()].some(key => key.startsWith("workspaces/projects/")), false);
+});
+
+test("polls get one fresh ID per source poll, consistent across pages, revisions and editor data", async t => {
+  const poll = id => `<div data-poll="${id}">\n\n**Tabs or spaces?**\n\n- Tabs\n- Spaces\n\n</div>`;
+  const node = id => ({ type: "poll", attrs: { pollId: id, question: "Tabs or spaces?", options: ["Tabs", "Spaces"] } });
+  const body = `${poll("abc123def4")}\n\n${poll("zzz999yyy8")}`;
+  const source = page(ROOT, { body, editorDocument: doc(body, [node("abc123def4"), node("zzz999yyy8")]) });
+  const { env, bucket } = await setup(t, source);
+  await bucket.put(`drafts/${ROOT}/rev/${at}.json`, JSON.stringify(page(ROOT, { body: poll("abc123def4") })));
+  await bucket.put("drafts/mnopqrstuvwx/current.json", JSON.stringify(page("mnopqrstuvwx", { parentId: ROOT, body: poll("abc123def4") })));
+  const before = snapshot(bucket);
+  const result = await convertDocument(env, input());
+  assert.equal(result.pollCount, 2);
+  const ids = [...result.post.body.matchAll(/data-poll="([a-z0-9]+)"/g)].map(m => m[1]);
+  assert.equal(ids.length, 2);
+  for (const id of ids) { assert.match(id, /^[a-z0-9]{24}$/); assert.ok(!["abc123def4", "zzz999yyy8"].includes(id)); }
+  assert.deepEqual(result.post.editorDocument.doc.content.map(n => n.attrs.pollId), ids);
+  assert.equal(result.post.editorDocument.markdown, result.post.body);
+  const revision = JSON.parse(bucket.records.get(`workspaces/projects/drafts/${result.post.id}/rev/${at}.json`).text);
+  assert.equal(revision.body, poll(ids[0]));
+  const child = targetDrafts(bucket).find(d => d.parentId === result.post.id);
+  assert.equal(child.body, poll(ids[0]));
+  assert.ok(result.notices.some(n => n.includes("zero votes")));
+  assert.deepEqual(snapshot(bucket), before);
+});
+
+test("folder placement uses the same-named destination folder, else a notice", async t => {
+  {
+    const { env, bucket } = await setup(t);
+    await bucket.put("meta/folders.json", JSON.stringify({ folders: [{ id: "src-folder-1", name: "Case studies" }], assignments: { [ROOT]: "src-folder-1" } }));
+    await bucket.put("workspaces/projects/meta/folders.json", JSON.stringify({ folders: [{ id: "dst-folder-9", name: "case studies" }], assignments: { other1234567: "dst-folder-9" } }));
+    const result = await convertDocument(env, input());
+    const folders = JSON.parse(bucket.records.get("workspaces/projects/meta/folders.json").text);
+    assert.deepEqual(folders.assignments, { other1234567: "dst-folder-9", [result.post.id]: "dst-folder-9" });
+    assert.ok(result.notices.some(n => n.includes('"case studies"')));
+  }
+  const { env, bucket } = await setup(t);
+  await bucket.put("meta/folders.json", JSON.stringify({ folders: [{ id: "src-folder-1", name: "Case studies" }], assignments: { [ROOT]: "src-folder-1" } }));
+  const result = await convertDocument(env, input());
+  assert.equal(bucket.records.has("workspaces/projects/meta/folders.json"), false);
+  assert.ok(result.notices.some(n => n.includes('no folder named "Case studies"')));
+});
+
+test("a plan reserved by v1 is replayed by v1 instead of creating a second copy", async t => {
+  const { publishedFingerprint } = await import("../cms/published-fingerprint.ts");
+  const { env, bucket } = await setup(t);
+  const digest = await publishedFingerprint(JSON.stringify(["document-conversion-v1", "writing", ROOT, at]));
+  const token = `conversion-v1:${digest}`, targetId = digest.slice(0, 12);
+  await bucket.put(`workspaces/projects/conversions/v1/${digest}/plan.json`, JSON.stringify({ version: 1, input: input(), token, targetId, at, guard: "old", source: draft(), revisions: [], research: [] }));
+  await bucket.put(`workspaces/projects/drafts/${targetId}/current.json`, JSON.stringify({ ...draft(), id: targetId, creationRequestId: token }));
+  const result = await convertDocument(env, input());
+  assert.equal(result.post.id, targetId);
+  assert.equal(result.replayed, true);
+  assert.equal([...bucket.records.keys()].some(k => k.includes("conversions/v2/")), false);
 });

@@ -36,6 +36,14 @@ import {
 import { refineEntryWithGemini } from "@/lib/seneca/services/journalAI";
 import RichTextEditor from "./RichTextEditor";
 import { htmlToText, sanitizeHtml } from "@/lib/seneca/utils/safeHtml";
+import { watchPrivateImages } from "@/lib/seneca/services/privateImages";
+
+/** Ref for rendered entry HTML: loads private photos with the signed-in session. */
+const watched = new WeakSet<HTMLElement>();
+const privatePhotosRef = (node: HTMLElement | null) => {
+  // A detached node's observer is collected with it.
+  if (node && !watched.has(node)) { watched.add(node); watchPrivateImages(node); }
+};
 import { toDateKey } from "@/lib/seneca/utils/timeUtils";
 
 // TipTap extensions for HTML generation
@@ -181,6 +189,7 @@ const HistoryViewer = ({ history, onRestore, onClose }) => (
             </p>
             <div
               className="text-caption text-ink-2 line-clamp-2 mt-1"
+              ref={privatePhotosRef}
               dangerouslySetInnerHTML={{ __html: jsonToHtml(ver.content) }}
             />
           </div>
@@ -698,6 +707,7 @@ export default function JournalDetailSheet({
                       animate={{ opacity: 1 }}
                       transition={{ duration: 0.2, ease: EASE_OUT }}
                       className="prose prose-lg max-w-none prose-headings:font-bold prose-p:text-body prose-p:leading-relaxed prose-a:text-accent prose-img:rounded-xl prose-img:shadow-card prose-img:outline prose-img:outline-1 prose-img:-outline-offset-1 prose-img:outline-[oklch(0_0_0/0.1)]"
+                      ref={privatePhotosRef}
                       dangerouslySetInnerHTML={{
                         __html: jsonToHtml(content),
                       }}

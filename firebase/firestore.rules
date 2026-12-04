@@ -9,7 +9,16 @@ service cloud.firestore {
     function isOwner(userId) {
       return request.auth != null
         && request.auth.uid == userId
-        && request.auth.token.email_verified == true;
+        && request.auth.token.email_verified == true
+        && request.auth.uid == APP_OWNER_UID();
+    }
+
+    // The one account Seneca serves. Any other Google account that signs in
+    // gets nothing, not even a tree of its own: the email allow-list runs only
+    // in the browser, so this is the real gate. The integration tests swap in
+    // a fixture uid for this value.
+    function APP_OWNER_UID() {
+      return 'OzpOc6RETNUYzEKBltdJTLlbVko2';
     }
 
     // Guard against runaway writes (Firestore's hard limit is 1 MiB/doc)

@@ -10,6 +10,11 @@ import { flushPendingWrites } from "./dataLogger";
 import { rememberAccount } from "./rememberedAccount";
 
 const ALLOWED_EMAIL = getEnv("ALLOWED_EMAIL");
+const OWNER_UID = getEnv("OWNER_UID");
+
+/** Mirrors the rules: only the owner account may open Seneca. */
+export const isAdmitted = (user: Pick<User, "uid" | "email">) =>
+  (!OWNER_UID || user.uid === OWNER_UID) && (!ALLOWED_EMAIL || user.email === ALLOWED_EMAIL);
 
 /** Opened from the home screen: a pop-up there is a separate browser sheet that can't hand the sign-in back. */
 const isStandalone = () =>
@@ -18,9 +23,9 @@ const isStandalone = () =>
 
 async function admit(user: User): Promise<User> {
   // SECURITY CHECK: Email Allow-List
-  if (ALLOWED_EMAIL && user.email !== ALLOWED_EMAIL) {
+  if (!isAdmitted(user)) {
     await signOut(auth); // Immediately kick them out
-    throw new Error("Access Denied: This email is not authorized.");
+    throw new Error("This Google account can't open Seneca. Sign in with the owner account.");
   }
   rememberAccount(user);
   return user;

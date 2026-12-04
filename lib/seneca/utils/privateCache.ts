@@ -33,3 +33,14 @@ export function switchPrivateCache(storage: Pick<Storage,"length"|"key"|"getItem
   storage.removeItem(pendingKey);
   return true;
 }
+
+/** Remove every private Seneca record this browser keeps, for all accounts. */
+export function clearPrivateCache(storage: Pick<Storage,"length"|"key"|"removeItem">) {
+  const doomed: string[] = [];
+  for (let i=0;i<storage.length;i++) {
+    const key = storage.key(i);
+    if (key && (privateKey(key) || key.startsWith("seneca_private_cache_v1:") || key === CACHE_OWNER || key === pendingKey)) doomed.push(key);
+  }
+  doomed.forEach(key => storage.removeItem(key));
+  return doomed.length;
+}

@@ -24,7 +24,9 @@
 # inline scripts and the editor's embeds, fonts and HEIC decoder have not been
 # exercised under a strict policy; the Report-Only one is that strict policy,
 # and the browser console lists what it would block. Enforce it once that
-# list is empty in daily use.
+# list is empty in daily use. Seneca lives under /admin too, so the list
+# includes Firebase (Firestore, Auth, Storage), its Google sign-in script,
+# the weather and geocoding APIs and the cursor socket.
 /admin
   X-Robots-Tag: noindex, nofollow
   Cache-Control: no-store
@@ -33,7 +35,7 @@
   ! X-Frame-Options
   X-Frame-Options: DENY
   Content-Security-Policy: base-uri 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src-attr 'none'
-  Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://api.fontshare.com; font-src 'self' data: https://fonts.gstatic.com https://cdn.fontshare.com; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' https://cloudflareinsights.com https://*.posthog.com https://us.i.posthog.com https://us.posthog.com https://eu.posthog.com https://api.iconify.design; worker-src 'self' blob:; frame-src 'self' https://www.youtube-nocookie.com https://www.youtube.com https://www.facebook.com https://www.threads.com https://www.threads.net https://threads.com https://threads.net; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src-attr 'none'
+  Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' https://static.cloudflareinsights.com https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://api.fontshare.com; font-src 'self' data: https://fonts.gstatic.com https://cdn.fontshare.com; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' https://cloudflareinsights.com https://*.posthog.com https://us.i.posthog.com https://us.posthog.com https://eu.posthog.com https://api.iconify.design https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firebasestorage.googleapis.com https://api.open-meteo.com https://nominatim.openstreetmap.org https://cdn.jsdelivr.net wss://portfolio-cursors.yulose9.workers.dev; worker-src 'self' blob:; frame-src 'self' https://www.youtube-nocookie.com https://www.youtube.com https://www.facebook.com https://www.threads.com https://www.threads.net https://threads.com https://threads.net https://www.instagram.com https://seneca-web.firebaseapp.com https://apis.google.com; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src-attr 'none'
   ! Permissions-Policy
   Permissions-Policy: camera=(), geolocation=(), microphone=(self), payment=(), usb=()
 
@@ -45,7 +47,7 @@
   ! X-Frame-Options
   X-Frame-Options: DENY
   Content-Security-Policy: base-uri 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src-attr 'none'
-  Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://api.fontshare.com; font-src 'self' data: https://fonts.gstatic.com https://cdn.fontshare.com; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' https://cloudflareinsights.com https://*.posthog.com https://us.i.posthog.com https://us.posthog.com https://eu.posthog.com https://api.iconify.design; worker-src 'self' blob:; frame-src 'self' https://www.youtube-nocookie.com https://www.youtube.com https://www.facebook.com https://www.threads.com https://www.threads.net https://threads.com https://threads.net; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src-attr 'none'
+  Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' https://static.cloudflareinsights.com https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://api.fontshare.com; font-src 'self' data: https://fonts.gstatic.com https://cdn.fontshare.com; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' https://cloudflareinsights.com https://*.posthog.com https://us.i.posthog.com https://us.posthog.com https://eu.posthog.com https://api.iconify.design https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firebasestorage.googleapis.com https://api.open-meteo.com https://nominatim.openstreetmap.org https://cdn.jsdelivr.net wss://portfolio-cursors.yulose9.workers.dev; worker-src 'self' blob:; frame-src 'self' https://www.youtube-nocookie.com https://www.youtube.com https://www.facebook.com https://www.threads.com https://www.threads.net https://threads.com https://threads.net https://www.instagram.com https://seneca-web.firebaseapp.com https://apis.google.com; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src-attr 'none'
   ! Permissions-Policy
   Permissions-Policy: camera=(), geolocation=(), microphone=(self), payment=(), usb=()
 

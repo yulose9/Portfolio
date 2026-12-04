@@ -20,11 +20,27 @@ const owner = () => env.authenticatedContext('alice', { email_verified: true });
 const other = () => env.authenticatedContext('bob', { email_verified: true });
 const dailyPath = 'users/alice/daily_logs/2026-11-11';
 const globalPath = 'users/alice/global_data/study';
+// The rules admit one real uid; the tests run them with 'alice' in its place.
+const rules = (file) => {
+  const text = readFileSync(new URL(file, import.meta.url), 'utf8');
+  const pinned = /function APP_OWNER_UID\(\) \{\s*return '([A-Za-z0-9]{20,40})';/.exec(text);
+  assert.ok(pinned, `${file} must pin the owner uid in APP_OWNER_UID()`);
+  return text.replace(pinned[0], pinned[0].replace(pinned[1], 'alice'));
+};
 before(async () => {
   env = await initializeTestEnvironment({ projectId,
-    firestore: { host: '127.0.0.1', port: 8088, rules: readFileSync(new URL('./firestore.rules', import.meta.url), 'utf8') },
-    storage: { host: '127.0.0.1', port: 9198, rules: readFileSync(new URL('./storage.rules', import.meta.url), 'utf8') },
+    firestore: { host: '127.0.0.1', port: 8088, rules: rules('./firestore.rules') },
+    storage: { host: '127.0.0.1', port: 9198, rules: rules('./storage.rules') },
   });
+});
+
+test('a verified account other than the owner gets nothing, not even its own tree', async () => {
+  const stranger = env.authenticatedContext('mallory', { email_verified: true });
+  for (const location of ['users/mallory/daily_logs/2026-11-11', 'users/mallory/global_data/study', 'users/mallory/preferences/display']) {
+    await assertFails(firestore.setDoc(firestore.doc(stranger.firestore(), location), { value: 1 }));
+    await assertFails(firestore.getDocFromServer(firestore.doc(stranger.firestore(), location)));
+  }
+  await assertFails(uploadBytes(ref(stranger.storage(), 'users/mallory/uploads/a.png'), new Uint8Array([1]), { contentType: 'image/png' }));
 });
 beforeEach(async () => { await env.clearFirestore(); await env.clearStorage(); });
 after(async () => { await env?.cleanup(); });
@@ -245,4 +261,31 @@ test('an empty server snapshot does not erase a pending local journal edit', { t
   assert.equal(entries.get()[0].title, 'Unsynced entry');
   await client.api.flushPendingWrites();
   assert.equal((await firestore.getDocFromServer(firestore.doc(owner().firestore(), 'users/alice/global_data/journal'))).data().entries[0].title, 'Unsynced entry');
+});
+
+test('two devices adding journal entries at the same time keep both, and edits to different entries both land', { timeout: 30000 }, async t => {
+  const a = appClient(owner().firestore()), b = appClient(owner().firestore());
+  t.after(() => { a.close(); b.close(); });
+  await Promise.all([a.api.waitForAuth(), b.api.waitForAuth()]);
+  const location = 'users/alice/global_data/journal';
+  await firestore.setDoc(firestore.doc(owner().firestore(), location), { entries: [{ id: 1, title: 'First' }, { id: 2, title: 'Second' }] });
+  const options = { initial: [], storageKey: 'journal_entries' };
+  const left = a.field('journal', 'entries', options), right = b.field('journal', 'entries', options);
+  left.subscribe(() => {}); right.subscribe(() => {});
+  await until(() => left.get().length === 2 && right.get().length === 2 && left.getStatus() === 'live' && right.getStatus() === 'live', 'both devices load');
+  // Neither device has seen the other's change when it saves.
+  left.set(previous => [{ id: 3, title: 'From the phone' }, ...previous]);
+  right.set(previous => [{ id: 4, title: 'From the laptop' }, ...previous]);
+  await Promise.all([a.api.flushPendingWrites(), b.api.flushPendingWrites()]);
+  const ids = async () => (await firestore.getDocFromServer(firestore.doc(owner().firestore(), location))).data().entries.map(entry => entry.id).sort();
+  // The second save merges against the first; a late snapshot may need one more flush.
+  await until(async () => { await Promise.all([a.api.flushPendingWrites(), b.api.flushPendingWrites()]); return (await ids()).length === 4; }, 'both additions survive');
+  assert.deepEqual(await ids(), [1, 2, 3, 4]);
+  await until(() => left.get().length === 4 && right.get().length === 4, 'both devices show all four');
+
+  left.set(previous => previous.map(entry => entry.id === 1 ? { ...entry, title: 'First, edited on phone' } : entry));
+  right.set(previous => previous.map(entry => entry.id === 2 ? { ...entry, title: 'Second, edited on laptop' } : entry));
+  await Promise.all([a.api.flushPendingWrites(), b.api.flushPendingWrites()]);
+  const titles = async () => Object.fromEntries((await firestore.getDocFromServer(firestore.doc(owner().firestore(), location))).data().entries.map(entry => [entry.id, entry.title]));
+  await until(async () => { await Promise.all([a.api.flushPendingWrites(), b.api.flushPendingWrites()]); const now = await titles(); return now[1] === 'First, edited on phone' && now[2] === 'Second, edited on laptop'; }, 'both edits survive');
 });

@@ -4,7 +4,8 @@
 import { AnimatePresence, motion, MotionConfig } from "framer-motion";
 import React, { useEffect, useRef, useState } from "react";
 import { onAuthStateChanged, type User } from "firebase/auth";
-import { auth, getEnv } from "@/lib/seneca/services/firebase";
+import { auth } from "@/lib/seneca/services/firebase";
+import { isAdmitted } from "@/lib/seneca/services/authService";
 import { preparePrivateSession } from "@/lib/seneca/services/dataLogger";
 import { rememberAccount } from "@/lib/seneca/services/rememberedAccount";
 import { EASE_OUT, FADE_EXIT } from "@/lib/seneca/constants/motion";
@@ -28,8 +29,6 @@ import GrowthView from "./views/GrowthView";
 import WealthView from "./views/WealthView";
 import JournalView from "./views/JournalView";
 
-// The owner allow-list (Firebase rules are the real guard).
-const ALLOWED_EMAIL = getEnv("ALLOWED_EMAIL");
 
 export default function SenecaApp({
   initialTab = "home",
@@ -55,7 +54,7 @@ export default function SenecaApp({
       catch { setSessionError(true); setLoading(false); setUser(null); return; }
       // The rules are the real guard; this keeps a stale session of another
       // account from opening the workspace.
-      if (currentUser && ALLOWED_EMAIL && currentUser.email !== ALLOWED_EMAIL) {
+      if (currentUser && !isAdmitted(currentUser)) {
         void auth.signOut();
         setUser(null);
       } else if (currentUser) {

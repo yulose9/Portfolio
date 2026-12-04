@@ -12,6 +12,7 @@ import { JournalPrompt, PriorityPayment } from "@/components/seneca/home/SideCar
 import LifeCalendar from "@/components/seneca/home/LifeCalendar";
 import TodayTodos from "@/components/seneca/home/TodayTodos";
 import WeatherCard from "@/components/seneca/home/WeatherCard";
+import DeviceSignOut from "@/components/seneca/home/DeviceSignOut";
 import DayHorizon from "@/components/seneca/home/DayHorizon";
 import { SENECA_FEATURES } from "@/lib/seneca/features";
 import MoneyHorizon from "@/components/seneca/home/MoneyHorizon";
@@ -237,6 +238,7 @@ export default function Home() {
         <div className="sn-area sn-area-h">
           <HistoryCard />
           <ExportCard />
+          <DeviceSignOut />
         </div>
       </div>
 

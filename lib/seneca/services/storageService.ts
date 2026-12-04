@@ -1,6 +1,7 @@
 import imageCompression from "browser-image-compression";
 import { storage, auth } from "./firebase";
-import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
+import { ref, uploadBytes } from "firebase/storage";
+import { privateImageUrl } from "./privateImages";
 
 export const storageService = {
   /**
@@ -45,9 +46,8 @@ export const storageService = {
     });
     checkSession();
 
-    // 3. GET URL
-    const downloadURL = await getDownloadURL(snapshot.ref);
+    // 3. A token-free URL: only the signed-in owner can load it (privateImages.ts).
     checkSession();
-    return downloadURL;
+    return privateImageUrl(snapshot.ref.fullPath);
   },
 };

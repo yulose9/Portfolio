@@ -27,6 +27,9 @@ export const getEnv = (name: string): string => {
       return process.env.NEXT_PUBLIC_FIREBASE_APP_ID || process.env.NEXT_PUBLIC_VITE_FIREBASE_APP_ID || "";
     case "FIREBASE_MEASUREMENT_ID":
       return process.env.NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID || process.env.NEXT_PUBLIC_VITE_FIREBASE_MEASUREMENT_ID || "";
+    case "OWNER_UID":
+      // Not a secret: the same uid is pinned in firebase/*.rules, which are the real gate.
+      return process.env.NEXT_PUBLIC_SENECA_OWNER_UID || "";
     case "ALLOWED_EMAIL":
       return process.env.NEXT_PUBLIC_ALLOWED_EMAIL || process.env.NEXT_PUBLIC_VITE_ALLOWED_EMAIL || "";
     case "GEMINI_API_KEY":
